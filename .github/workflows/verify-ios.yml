@@ -54,7 +54,7 @@ jobs:
       - name: UI tests and screen recording
         run: |
           set -euo pipefail
-          xcrun simctl status_bar "$SIMULATOR_ID" override --time '9:41' --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState unplugged --batteryLevel 100
+          xcrun simctl status_bar "$SIMULATOR_ID" override --time '9:41' || echo "Could not set cosmetic status bar override"
           xcrun simctl io "$SIMULATOR_ID" recordVideo --codec=h264 --force "$RUNNER_TEMP/review/carousel.mp4" &
           video_pid=$!
           trap 'kill -INT "$video_pid" 2>/tmp/quever-video-stop.log || true; wait "$video_pid" || true' EXIT
