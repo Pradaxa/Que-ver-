@@ -55,12 +55,12 @@ struct DiscBox: View {
         let w = width / 2, h = height / 2, d = depth / 2
         let x = Point3(x: 1, y: 0, z: 0), y = Point3(x: 0, y: 1, z: 0), z = Point3(x: 0, y: 0, z: 1)
         switch face {
-        case .front: .init(origin: .init(x: -w, y: -h, z: d), u: x, v: y, normal: z, width: width, height: height)
-        case .spine: .init(origin: .init(x: -w, y: -h, z: -d), u: z, v: y, normal: x * -1, width: depth, height: height)
-        case .right: .init(origin: .init(x: w, y: -h, z: d), u: z * -1, v: y, normal: x, width: depth, height: height)
-        case .back: .init(origin: .init(x: w, y: -h, z: -d), u: x * -1, v: y, normal: z * -1, width: width, height: height)
-        case .top: .init(origin: .init(x: -w, y: -h, z: -d), u: x, v: z, normal: y * -1, width: width, height: depth)
-        case .bottom: .init(origin: .init(x: -w, y: h, z: d), u: x, v: z * -1, normal: y, width: width, height: depth)
+        case .front: return Surface(origin: Point3(x: -w, y: -h, z: d), u: x, v: y, normal: z, width: width, height: height)
+        case .spine: return Surface(origin: Point3(x: -w, y: -h, z: -d), u: z, v: y, normal: x * -1, width: depth, height: height)
+        case .right: return Surface(origin: Point3(x: w, y: -h, z: d), u: z * -1, v: y, normal: x, width: depth, height: height)
+        case .back: return Surface(origin: Point3(x: w, y: -h, z: -d), u: x * -1, v: y, normal: z * -1, width: width, height: height)
+        case .top: return Surface(origin: Point3(x: -w, y: -h, z: -d), u: x, v: z, normal: y * -1, width: width, height: depth)
+        case .bottom: return Surface(origin: Point3(x: -w, y: h, z: d), u: x, v: z * -1, normal: y, width: width, height: depth)
         }
     }
     private func rotate(_ p: Point3) -> Point3 {

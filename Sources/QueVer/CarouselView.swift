@@ -41,7 +41,6 @@ struct DiscCarousel: View {
     let open: (Film) -> Void
     @State private var scrollID: String?
     @State private var presentation: Double = 0
-    @State private var advancing = true
     private let slot: CGFloat = 84
     private var selected: Int { min(max(0, Int(presentation.rounded())), films.count - 1) }
     private var visible: Range<Int> {
@@ -97,7 +96,6 @@ struct DiscCarousel: View {
             Double((geometry.contentOffset.x + geometry.contentInsets.leading) / slot)
         } action: { _, value in
             let visible = min(Double(films.count - 1) + 0.25, max(-0.25, value))
-            if abs(visible - presentation) > 0.0005 { advancing = visible > presentation }
             presentation = visible
         }
         .frame(width: width, height: height)
@@ -108,7 +106,7 @@ struct DiscCarousel: View {
                     let gap = Double(index) - presentation
                     if abs(gap) < 3.15 {
                         rendered(film, width: posterWidth, gap: gap)
-                            .zIndex(-abs(gap) + ((advancing ? gap > 0 : gap < 0) ? 0.002 : 0))
+                            .zIndex(Double(index))
                     }
                 }
             }
