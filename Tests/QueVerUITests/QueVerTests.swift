@@ -29,6 +29,29 @@ final class QueVerTests: XCTestCase {
         expectation(for: NSPredicate(format: "label == %@", "Órbita de papel"), evaluatedWith: title)
         waitForExpectations(timeout: 5)
         snapshot(app, "10-Top10-swipe-back")
+
+        // Hold each partial drag long enough to capture the actual live projection
+        // even if simctl's variable-frame-rate recording drops the fast frames.
+        let halfLeft = carousel.coordinate(withNormalizedOffset: CGVector(dx: 0.51, dy: 0.55))
+        let halfRight = carousel.coordinate(withNormalizedOffset: CGVector(dx: 0.46, dy: 0.55))
+        XCTContext.runActivity(named: "Midpoint video: advancing") { _ in
+            right.press(forDuration: 0.14, thenDragTo: halfLeft, withVelocity: .slow, thenHoldForDuration: 2.6)
+        }
+        if title.label == "Órbita de papel" {
+            right.press(forDuration: 0.08, thenDragTo: left, withVelocity: .slow, thenHoldForDuration: 0.16)
+        }
+        expectation(for: NSPredicate(format: "label == %@", "La última luz"), evaluatedWith: title)
+        waitForExpectations(timeout: 5)
+        snapshot(app, "11-Forward-hold-settled")
+        XCTContext.runActivity(named: "Midpoint video: returning") { _ in
+            left.press(forDuration: 0.14, thenDragTo: halfRight, withVelocity: .slow, thenHoldForDuration: 2.6)
+        }
+        if title.label != "Órbita de papel" {
+            left.press(forDuration: 0.08, thenDragTo: right, withVelocity: .slow, thenHoldForDuration: 0.16)
+        }
+        expectation(for: NSPredicate(format: "label == %@", "Órbita de papel"), evaluatedWith: title)
+        waitForExpectations(timeout: 5)
+        snapshot(app, "12-Reverse-hold-settled")
     }
     func testSearchByTitleShowsAResult() {
         let app = launch()
