@@ -37,6 +37,7 @@ struct DiscCarousel: View {
     let films: [Film]
     var ranked = false
     var watched = false
+    @Environment(\.colorScheme) private var scheme
     let open: (Film) -> Void
     @State private var scrollID: String?
     @State private var presentation: Double = 0
@@ -57,7 +58,9 @@ struct DiscCarousel: View {
             GeometryReader { layout in
                 let h = layout.size.height
                 let width = layout.size.width
-                let posterWidth = max(92, min(width * 0.53, 224, (h - 148 - (watched ? monthHeight + 7 : 0)) / 1.5))
+                let captions: CGFloat = films[selected].services.isEmpty ? 161 : 176
+                let seasonSpace: CGFloat = library.pendingSeasons(films[selected]).isEmpty ? 0 : 20
+                let posterWidth = max(74, min(width * 0.53, 224, (h - captions - seasonSpace - (watched ? monthHeight + 7 : 0)) / 1.5))
                 let posterHeight = posterWidth * 1.5
                 VStack(spacing: 7) {
                     if watched { months }
@@ -146,7 +149,7 @@ struct DiscCarousel: View {
                     }
                     .frame(width: 23, height: h - 8)
             }
-            .opacity(progress)
+            .opacity(max(0, (progress - 0.18) / 0.82))
             .offset(x: CGFloat(-direction) * width * 0.15 * CGFloat(progress))
         }
         .scaleEffect(1 - 0.10 * progress)
@@ -210,7 +213,7 @@ struct DiscCarousel: View {
                 Spacer(minLength: 6)
                 Button { open(film) } label: {
                     Label("Abrir ficha", systemImage: "arrow.down").font(.caption.weight(.bold)).frame(minHeight: 44)
-                }.buttonStyle(.glass).tint(Color.gold).accessibilityIdentifier("open-film")
+                }.buttonStyle(.glass).tint(Color.gold).foregroundStyle(Color.controlInk(scheme, selected: false)).accessibilityIdentifier("open-film")
             }
         }
         .overlay(alignment: .top) { Capsule().fill(Color.gold).frame(height: 1.5).padding(.horizontal, 12).allowsHitTesting(false) }

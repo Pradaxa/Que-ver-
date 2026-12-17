@@ -10,6 +10,16 @@ extension Color {
     static let qvLine = adaptive(UIColor(white: 1, alpha: 0.15), UIColor(red: 0.39, green: 0.65, blue: 0.74, alpha: 0.48))
     static let qvGlass = adaptive(UIColor(white: 0, alpha: 0.24), UIColor(white: 1, alpha: 0.54))
     static let badgeYellow = Color(red: 1, green: 0.87, blue: 0.18)
+    static func controlInk(_ scheme: ColorScheme, selected: Bool) -> Color {
+        if scheme == .light {
+            return selected ? Color(red: 0.35, green: 0.26, blue: 0.005) : Color(red: 0.06, green: 0.17, blue: 0.24)
+        }
+        return selected ? .badgeYellow : Color(red: 0.93, green: 0.96, blue: 1)
+    }
+    static func glassTint(_ scheme: ColorScheme, selected: Bool) -> Color {
+        if scheme == .light { return selected ? Color.yellow.opacity(0.20) : Color.white.opacity(0.27) }
+        return selected ? Color.badgeYellow.opacity(0.22) : Color.black.opacity(0.22)
+    }
     private static func adaptive(_ dark: UIColor, _ light: UIColor) -> Color {
         Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
     }
@@ -49,6 +59,7 @@ struct CardPanel<Content: View>: View {
 }
 
 struct Option: View {
+    @Environment(\.colorScheme) private var scheme
     let name: String
     var icon: String? = nil
     var isOn = false
@@ -63,9 +74,9 @@ struct Option: View {
             }
             .padding(.horizontal, compact ? 6 : 11)
             .frame(maxWidth: compact ? .infinity : nil, minHeight: 44)
-            .foregroundStyle(isOn ? Color.gold : Color.qvText)
+            .foregroundStyle(Color.controlInk(scheme, selected: isOn))
             .contentShape(Capsule())
-            .glassEffect(.regular.tint(isOn ? Color.gold.opacity(0.22) : Color.qvGlass).interactive(), in: .capsule)
+            .glassEffect(.regular.tint(Color.glassTint(scheme, selected: isOn)).interactive(), in: .capsule)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(name)
@@ -121,6 +132,8 @@ struct InfoBox: View {
 }
 
 struct MainAction: View {
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.colorScheme) private var scheme
     let title: String
     let systemImage: String
     var action: () -> Void
@@ -129,7 +142,7 @@ struct MainAction: View {
             Label(title, systemImage: systemImage).font(.subheadline.weight(.bold))
                 .lineLimit(1).frame(minHeight: 44)
         }
-        .buttonStyle(.glassProminent).tint(Color.badgeYellow).foregroundStyle(Color.black)
+        .buttonStyle(.glassProminent).tint(Color.badgeYellow).foregroundStyle(isEnabled ? Color.black : Color.controlInk(scheme, selected: false).opacity(0.70))
     }
 }
 

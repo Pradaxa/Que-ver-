@@ -21,6 +21,7 @@ private enum Destination: String, CaseIterable {
 }
 
 struct RootScreen: View {
+    @Environment(\.colorScheme) private var scheme
     @EnvironmentObject private var library: Library
     @State private var destination = Destination.find
     @State private var detail: Film?
@@ -35,7 +36,7 @@ struct RootScreen: View {
                     page(.lists) { MyFilms { detail = $0 } }
                     page(.settings) { SettingsView() }
                 }.frame(maxWidth: .infinity, maxHeight: .infinity)
-            }.padding(.horizontal, 11)
+            }.padding(.horizontal, 11).padding(.bottom, 8)
             if let notice = library.notice {
                 Text(notice).font(.subheadline.weight(.semibold)).multilineTextAlignment(.center)
                     .padding(.horizontal, 14).padding(.vertical, 9).glassEffect(.regular, in: .capsule)
@@ -72,7 +73,7 @@ struct RootScreen: View {
                 DockItem(destination: p, selected: destination == p) { destination = p }
             }
         }
-        .padding(4).glassEffect(.regular.tint(Color.qvGlass), in: .capsule)
+        .padding(4).glassEffect(.regular.tint(Color.glassTint(scheme, selected: false)), in: .capsule)
     }
     private func page<Page: View>(_ p: Destination, @ViewBuilder _ view: () -> Page) -> some View {
         view().opacity(destination == p ? 1 : 0).allowsHitTesting(destination == p).accessibilityHidden(destination != p)
@@ -81,12 +82,13 @@ struct RootScreen: View {
 }
 
 private struct DockItem: View {
+    @Environment(\.colorScheme) private var scheme
     let destination: Destination
     let selected: Bool
     let tap: () -> Void
     var body: some View {
-        let foreground = selected ? Color.gold : Color.qvText
-        let background = selected ? Color.gold.opacity(0.18) : Color.clear
+        let foreground = Color.controlInk(scheme, selected: selected)
+        let background = selected ? Color.badgeYellow.opacity(0.19) : Color.clear
         let traits: AccessibilityTraits = selected ? .isSelected : []
         return Button(action: tap) {
             VStack(spacing: 3) {

@@ -31,7 +31,7 @@ struct SettingsView: View {
                     Label("Búsqueda por descripción", systemImage: "sparkles").font(.headline)
                     Text(library.hasGeminiKey ? "Clave de Gemini guardada en este iPhone." : "Sin clave de Gemini.")
                         .font(.subheadline).foregroundStyle(Color.qvQuiet)
-                    SecureField("Clave de Gemini", text: $key).textContentType(.password).font(.subheadline)
+                    SecureField("Clave de Gemini", text: $key, prompt: Text("Clave de Gemini").foregroundColor(.qvQuiet)).textContentType(.password).font(.subheadline)
                         .autocorrectionDisabled().textInputAutocapitalization(.never).padding(12)
                         .frame(minHeight: 44).background(Color.qvInset, in: .rect(cornerRadius: 10))
                     HStack {

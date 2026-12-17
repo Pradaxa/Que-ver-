@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct FilmDetail: View {
+    @Environment(\.colorScheme) private var scheme
     @EnvironmentObject private var library: Library
     @Environment(\.dismiss) private var dismiss
     @State var film: Film
@@ -93,8 +94,8 @@ struct FilmDetail: View {
     private func seasonButton(_ icon: String, _ label: String, _ selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon).frame(width: 44, height: 44)
-                .foregroundStyle(selected ? Color.gold : Color.qvQuiet)
-                .glassEffect(.regular.tint(selected ? Color.gold.opacity(0.2) : .clear).interactive(), in: .circle)
+                .foregroundStyle(Color.controlInk(scheme, selected: selected))
+                .glassEffect(.regular.tint(Color.glassTint(scheme, selected: selected)).interactive(), in: .circle)
         }.buttonStyle(.plain).accessibilityLabel(label).accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

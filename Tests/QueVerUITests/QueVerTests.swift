@@ -8,6 +8,7 @@ final class QueVerTests: XCTestCase {
         let title = app.staticTexts["current-film"]
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         XCTAssertEqual(title.label, "Órbita de papel")
+        XCTAssertLessThan(app.buttons["open-film"].frame.maxY, app.buttons["tab-top"].frame.minY)
         snapshot(app, "02-Top10-initial")
         let carousel = app.descendants(matching: .any)["disc-carousel"].firstMatch
         XCTAssertTrue(carousel.exists)
@@ -51,6 +52,9 @@ final class QueVerTests: XCTestCase {
         XCTAssertTrue(app.buttons["Importar"].exists)
         snapshot(app, "07-Ajustes")
         app.buttons["Claro"].tap()
+        let appearanceSettled = expectation(description: "The color scheme transition has ended")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { appearanceSettled.fulfill() }
+        wait(for: [appearanceSettled], timeout: 2)
         snapshot(app, "08-Ajustes-claro")
     }
     func testDevicePathNeverShowsSyntheticTitles() {
