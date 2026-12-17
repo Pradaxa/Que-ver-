@@ -69,19 +69,7 @@ struct RootScreen: View {
     private var dock: some View {
         HStack(spacing: 2) {
             ForEach(Destination.allCases, id: \.self) { p in
-                Button {
-                    destination = p
-                } label: {
-                    VStack(spacing: 3) {
-                        Image(systemName: p.symbol).font(.system(size: 16, weight: .semibold)).accessibilityHidden(true)
-                        Text(p.name).font(.caption2.weight(.semibold)).lineLimit(1)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 48)
-                    .background(destination == p ? Color.gold.opacity(0.18) : .clear, in: .capsule)
-                    .foregroundStyle(destination == p ? Color.gold : Color.qvText)
-                    .contentShape(Capsule())
-                }.buttonStyle(.plain).accessibilityLabel(p.name).accessibilityIdentifier("tab-\(p.rawValue)")
-                    .accessibilityAddTraits(destination == p ? .isSelected : [])
+                DockItem(destination: p, selected: destination == p) { destination = p }
             }
         }
         .padding(4).glassEffect(.regular.tint(Color.qvGlass), in: .capsule)
@@ -89,5 +77,30 @@ struct RootScreen: View {
     private func page<Page: View>(_ p: Destination, @ViewBuilder _ view: () -> Page) -> some View {
         view().opacity(destination == p ? 1 : 0).allowsHitTesting(destination == p).accessibilityHidden(destination != p)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+}
+
+private struct DockItem: View {
+    let destination: Destination
+    let selected: Bool
+    let tap: () -> Void
+    var body: some View {
+        let foreground = selected ? Color.gold : Color.qvText
+        let background = selected ? Color.gold.opacity(0.18) : Color.clear
+        let traits: AccessibilityTraits = selected ? .isSelected : []
+        return Button(action: tap) {
+            VStack(spacing: 3) {
+                Image(systemName: destination.symbol).font(.system(size: 16, weight: .semibold)).accessibilityHidden(true)
+                Text(destination.name).font(.caption2.weight(.semibold)).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(background, in: Capsule())
+            .foregroundStyle(foreground)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(destination.name)
+        .accessibilityIdentifier("tab-\(destination.rawValue)")
+        .accessibilityAddTraits(traits)
     }
 }

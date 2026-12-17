@@ -14,11 +14,26 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Select Xcode and simulator
+      - name: Select Xcode
         run: |
           set -euo pipefail
           sudo xcode-select -s /Applications/Xcode_26.3.app
           xcodebuild -version
+      - name: Generate and compile for iPhone
+        run: |
+          set -euo pipefail
+          if ! command -v xcodegen; then brew install xcodegen; fi
+          xcodegen generate
+          mkdir -p "$RUNNER_TEMP/review/Payload"
+          xcodebuild -scheme QueVer -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/device" CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO build | tee "$RUNNER_TEMP/device.log"
+          app="$RUNNER_TEMP/device/Build/Products/Release-iphoneos/QueVer.app"
+          test -f "$app/QueVer"
+          /usr/bin/ditto "$app" "$RUNNER_TEMP/review/Payload/QueVer.app"
+          (cd "$RUNNER_TEMP/review" && zip -q -r QueVer-unsigned.ipa Payload && rm -r Payload)
+      - name: Boot an iOS 26 iPhone simulator
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
           xcrun simctl list devices available --json > "$RUNNER_TEMP/devices.json"
           udid=$(python3 - <<'PY'
           import json,os
@@ -35,21 +50,10 @@ jobs:
           test -n "$udid"
           echo "SIMULATOR_ID=$udid" >> "$GITHUB_ENV"
           xcrun simctl boot "$udid"
-      - name: Generate and compile for iPhone
-        run: |
-          set -euo pipefail
-          if ! command -v xcodegen; then brew install xcodegen; fi
-          xcodegen generate
-          mkdir -p "$RUNNER_TEMP/review/Payload"
-          xcodebuild -scheme QueVer -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/device" CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO build | tee "$RUNNER_TEMP/device.log"
-          app="$RUNNER_TEMP/device/Build/Products/Release-iphoneos/QueVer.app"
-          test -f "$app/QueVer"
-          /usr/bin/ditto "$app" "$RUNNER_TEMP/review/Payload/QueVer.app"
-          (cd "$RUNNER_TEMP/review" && zip -q -r QueVer-unsigned.ipa Payload && rm -r Payload)
+          xcrun simctl bootstatus "$udid" -b
       - name: UI tests and screen recording
         run: |
           set -euo pipefail
-          xcrun simctl bootstatus "$SIMULATOR_ID" -b
           xcrun simctl status_bar "$SIMULATOR_ID" override --time '9:41' --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState unplugged --batteryLevel 100
           xcrun simctl io "$SIMULATOR_ID" recordVideo --codec=h264 --force "$RUNNER_TEMP/review/carousel.mp4" &
           video_pid=$!
