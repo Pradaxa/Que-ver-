@@ -1,0 +1,76 @@
+name: Verify native Qué ver
+on:
+  push:
+    branches: [test/que-ver-swiftui-cero]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: macos-15
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Select Xcode and simulator
+        run: |
+          set -euo pipefail
+          sudo xcode-select -s /Applications/Xcode_26.3.app
+          xcodebuild -version
+          xcrun simctl list devices available --json > "$RUNNER_TEMP/devices.json"
+          udid=$(python3 - <<'PY'
+          import json,os
+          data=json.load(open(os.path.join(os.environ['RUNNER_TEMP'],'devices.json')))
+          for runtime,devices in sorted(data['devices'].items(), reverse=True):
+              if '.iOS-26' not in runtime:
+                  continue
+              choices=[d for d in devices if d['isAvailable'] and d['name'].startswith('iPhone')]
+              if choices:
+                  print(next((d for d in choices if d['name']=='iPhone 17 Pro'),choices[0])['udid'])
+                  break
+          PY
+          )
+          test -n "$udid"
+          echo "SIMULATOR_ID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid"
+      - name: Generate and compile for iPhone
+        run: |
+          set -euo pipefail
+          brew install xcodegen
+          xcodegen generate
+          mkdir -p "$RUNNER_TEMP/review/Payload"
+          xcodebuild -scheme QueVer -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/device" CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO build | tee "$RUNNER_TEMP/device.log"
+          app="$RUNNER_TEMP/device/Build/Products/Release-iphoneos/QueVer.app"
+          test -f "$app/QueVer"
+          /usr/bin/ditto "$app" "$RUNNER_TEMP/review/Payload/QueVer.app"
+          (cd "$RUNNER_TEMP/review" && zip -q -r QueVer-unsigned.ipa Payload && rm -r Payload)
+      - name: UI tests and screen recording
+        run: |
+          set -euo pipefail
+          xcrun simctl bootstatus "$SIMULATOR_ID" -b
+          xcrun simctl status_bar "$SIMULATOR_ID" override --time '9:41' --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState unplugged --batteryLevel 100
+          xcrun simctl io "$SIMULATOR_ID" recordVideo --codec=h264 --force "$RUNNER_TEMP/review/carousel.mp4" &
+          video_pid=$!
+          trap 'kill -INT "$video_pid" 2>/tmp/quever-video-stop.log || true; wait "$video_pid" || true' EXIT
+          xcodebuild -scheme QueVer -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -parallel-testing-enabled NO -derivedDataPath "$RUNNER_TEMP/sim" -resultBundlePath "$RUNNER_TEMP/ui.xcresult" COMPILER_INDEX_STORE_ENABLE=NO test | tee "$RUNNER_TEMP/ui.log"
+      - name: Package encrypted results
+        if: always()
+        run: |
+          set -euo pipefail
+          result="$RUNNER_TEMP/ui.xcresult"
+          review="$RUNNER_TEMP/review"
+          mkdir -p "$review/attachments" "$RUNNER_TEMP/encrypted"
+          if [ -d "$result" ]; then
+            xcrun xcresulttool export attachments --path "$result" --output-path "$review/attachments" || true
+            xcrun xcresulttool get test-results summary --path "$result" > "$review/test-summary.json" || true
+          fi
+          for f in "$RUNNER_TEMP/device.log" "$RUNNER_TEMP/ui.log"; do if [ -f "$f" ]; then cp "$f" "$review"; fi; done
+          /usr/bin/ditto -c -k "$review" "$RUNNER_TEMP/QueVer-review.zip"
+          openssl cms -encrypt -binary -aes-256-cbc -in "$RUNNER_TEMP/QueVer-review.zip" -outform DER -out "$RUNNER_TEMP/encrypted/QueVer-review.cms" .github/review-public.crt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: que-ver-review-encrypted
+          path: ${{ runner.temp }}/encrypted/QueVer-review.cms
+          if-no-files-found: error
+          retention-days: 2

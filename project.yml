@@ -1,0 +1,41 @@
+name: QueVer
+options:
+  deploymentTarget:
+    iOS: '26.0'
+settings:
+  base:
+    SWIFT_VERSION: '5.0'
+    MARKETING_VERSION: '1.0.10'
+    CURRENT_PROJECT_VERSION: '10'
+targets:
+  QueVer:
+    type: application
+    platform: iOS
+    sources:
+      - Sources/QueVer
+      - Assets.xcassets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pradaxa.quever
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Qué ver
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: '1'
+  QueVerUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Tests/QueVerUITests]
+    dependencies: [{target: QueVer}]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pradaxa.quever.uitests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  QueVer:
+    build:
+      targets:
+        QueVer: all
+        QueVerUITests: [test]
+    test:
+      targets: [QueVerUITests]
