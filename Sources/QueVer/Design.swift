@@ -1,18 +1,27 @@
 import SwiftUI
+import UIKit
 
 extension Color {
-    static let gold = Color(red: 1, green: 0.87, blue: 0.18)
-    static let qvText = Color(red: 0.93, green: 0.96, blue: 1)
-    static let qvQuiet = Color(red: 0.74, green: 0.80, blue: 0.87)
+    static let gold = adaptive(UIColor(red: 1, green: 0.87, blue: 0.18, alpha: 1), UIColor(red: 0.38, green: 0.29, blue: 0.01, alpha: 1))
+    static let qvText = adaptive(UIColor(red: 0.93, green: 0.96, blue: 1, alpha: 1), UIColor(red: 0.06, green: 0.17, blue: 0.24, alpha: 1))
+    static let qvQuiet = adaptive(UIColor(red: 0.74, green: 0.80, blue: 0.87, alpha: 1), UIColor(red: 0.25, green: 0.37, blue: 0.45, alpha: 1))
+    static let qvPanel = adaptive(UIColor(white: 0, alpha: 0.30), UIColor(white: 1, alpha: 0.79))
+    static let qvInset = adaptive(UIColor(white: 0, alpha: 0.40), UIColor(red: 0.86, green: 0.93, blue: 0.96, alpha: 0.75))
+    static let qvLine = adaptive(UIColor(white: 1, alpha: 0.15), UIColor(red: 0.39, green: 0.65, blue: 0.74, alpha: 0.48))
+    static let qvGlass = adaptive(UIColor(white: 0, alpha: 0.24), UIColor(white: 1, alpha: 0.54))
+    static let badgeYellow = Color(red: 1, green: 0.87, blue: 0.18)
+    private static func adaptive(_ dark: UIColor, _ light: UIColor) -> Color {
+        Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+    }
 }
 
 struct Horizon: View {
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         LinearGradient(stops: [
-            .init(color: scheme == .dark ? Color(red: 0.04, green: 0.10, blue: 0.28) : Color(red: 0.13, green: 0.23, blue: 0.45), location: 0),
-            .init(color: scheme == .dark ? Color(red: 0.15, green: 0.10, blue: 0.24) : Color(red: 0.30, green: 0.23, blue: 0.41), location: 0.51),
-            .init(color: scheme == .dark ? Color(red: 0.35, green: 0.22, blue: 0.035) : Color(red: 0.55, green: 0.40, blue: 0.14), location: 1)
+            .init(color: scheme == .dark ? Color(red: 0.04, green: 0.10, blue: 0.28) : Color(red: 0.89, green: 0.94, blue: 0.96), location: 0),
+            .init(color: scheme == .dark ? Color(red: 0.15, green: 0.10, blue: 0.24) : Color(red: 0.91, green: 0.95, blue: 0.97), location: 0.51),
+            .init(color: scheme == .dark ? Color(red: 0.35, green: 0.22, blue: 0.035) : Color(red: 0.91, green: 0.95, blue: 0.97), location: 1)
         ], startPoint: .leading, endPoint: .trailing)
         .ignoresSafeArea()
     }
@@ -21,9 +30,9 @@ struct Horizon: View {
 struct CardSurface: ViewModifier {
     var radius: CGFloat = 18
     func body(content: Content) -> some View {
-        content.background(.black.opacity(0.30), in: .rect(cornerRadius: radius))
+        content.background(Color.qvPanel, in: .rect(cornerRadius: radius))
             .overlay {
-                RoundedRectangle(cornerRadius: radius).strokeBorder(.white.opacity(0.13), lineWidth: 1)
+                RoundedRectangle(cornerRadius: radius).strokeBorder(Color.qvLine, lineWidth: 1)
                     .allowsHitTesting(false)
             }
     }
@@ -54,9 +63,9 @@ struct Option: View {
             }
             .padding(.horizontal, compact ? 6 : 11)
             .frame(maxWidth: compact ? .infinity : nil, minHeight: 44)
-            .foregroundStyle(isOn ? Color.gold : .qvText)
+            .foregroundStyle(isOn ? Color.gold : Color.qvText)
             .contentShape(Capsule())
-            .glassEffect(.regular.tint(isOn ? .gold.opacity(0.22) : .black.opacity(0.28)).interactive(), in: .capsule)
+            .glassEffect(.regular.tint(isOn ? Color.gold.opacity(0.22) : Color.qvGlass).interactive(), in: .capsule)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(name)
@@ -101,9 +110,9 @@ struct InfoBox: View {
     var message: String
     var body: some View {
         VStack(spacing: 10) {
-            Image(systemName: icon).font(.system(size: 28)).foregroundStyle(.gold).accessibilityHidden(true)
+            Image(systemName: icon).font(.system(size: 28)).foregroundStyle(Color.gold).accessibilityHidden(true)
             Text(title).font(.headline.weight(.bold))
-            Text(message).font(.subheadline).multilineTextAlignment(.center).foregroundStyle(.qvQuiet)
+            Text(message).font(.subheadline).multilineTextAlignment(.center).foregroundStyle(Color.qvQuiet)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 16).padding(.vertical, 22).frame(maxWidth: .infinity)
@@ -120,7 +129,7 @@ struct MainAction: View {
             Label(title, systemImage: systemImage).font(.subheadline.weight(.bold))
                 .lineLimit(1).frame(minHeight: 44)
         }
-        .buttonStyle(.glassProminent).tint(.gold).foregroundStyle(Color.black)
+        .buttonStyle(.glassProminent).tint(Color.badgeYellow).foregroundStyle(Color.black)
     }
 }
 
@@ -128,14 +137,14 @@ struct CompactServices: View {
     let offers: [Offer]
     var body: some View {
         if offers.isEmpty {
-            Text("Sin suscripción ahora").font(.caption).foregroundStyle(.qvQuiet)
+            Text("Sin suscripción ahora").font(.caption).foregroundStyle(Color.qvQuiet)
         } else {
             HStack(spacing: 8) {
                 ForEach(Array(offers.prefix(5))) { offer in
                     if let icon = Film.trustedMedia(offer.icon) {
                         AsyncImage(url: icon) { phase in
                             if let image = phase.image { image.resizable().scaledToFit() }
-                            else { Image(systemName: "play.tv.fill").foregroundStyle(.gold) }
+                            else { Image(systemName: "play.tv.fill").foregroundStyle(Color.gold) }
                         }
                         .frame(width: 23, height: 23).clipShape(.rect(cornerRadius: 5))
                         .accessibilityLabel(offer.name)

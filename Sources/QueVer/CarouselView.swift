@@ -43,13 +43,21 @@ struct DiscCarousel: View {
     @State private var advancing = true
     private let slot: CGFloat = 84
     private var selected: Int { min(max(0, Int(presentation.rounded())), films.count - 1) }
+    private var visible: Range<Int> {
+        films.indices.dropFirst(max(0, selected - 4)).prefix(9)
+    }
+    private var monthLabels: [String] {
+        var seen = Set<String>()
+        return films.map(\.month).filter { seen.insert($0).inserted }
+    }
+    private var monthHeight: CGFloat { CGFloat(min(3, monthLabels.count)) * 20 }
 
     var body: some View {
         if !films.isEmpty {
             GeometryReader { layout in
                 let h = layout.size.height
                 let width = layout.size.width
-                let posterWidth = max(92, min(width * 0.53, 224, (h - (watched ? 195 : 148)) / 1.5))
+                let posterWidth = max(92, min(width * 0.53, 224, (h - 148 - (watched ? monthHeight + 7 : 0)) / 1.5))
                 let posterHeight = posterWidth * 1.5
                 VStack(spacing: 7) {
                     if watched { months }
@@ -92,7 +100,8 @@ struct DiscCarousel: View {
         .frame(width: width, height: height)
         .overlay {
             ZStack {
-                ForEach(Array(films.enumerated()), id: \.element.id) { index, film in
+                ForEach(Array(visible), id: \.self) { index in
+                    let film = films[index]
                     let gap = Double(index) - presentation
                     if abs(gap) < 3.15 {
                         rendered(film, width: posterWidth, gap: gap)
@@ -146,49 +155,64 @@ struct DiscCarousel: View {
     }
 
     private var months: some View {
-        let names = NSOrderedSet(array: films.map(\.month)).array.compactMap { $0 as? String }
+        let names = monthLabels
+        let counts = Dictionary(grouping: films, by: \.month).mapValues(\.count)
         let active = films[selected].month
         return ScrollViewReader { reader in
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 12) {
+            ScrollView(.vertical, showsIndicators: false) {
+                LazyVStack(alignment: .leading, spacing: 1) {
                     ForEach(names, id: \.self) { name in
-                        Label("\(name) · \(films.filter { $0.month == name }.count)", systemImage: "calendar")
-                            .font(.caption.weight(.semibold)).foregroundStyle(name == active ? .gold : .qvQuiet.opacity(0.65))
-                            .fixedSize().id(name)
+                        HStack(spacing: 7) {
+                            Label(name.capitalized, systemImage: "calendar").font(.caption.weight(.semibold))
+                            Text("\(counts[name, default: 0])").font(.caption2.monospacedDigit())
+                        }
+                        .foregroundStyle(name == active ? Color.gold : Color.qvQuiet.opacity(0.65))
+                        .frame(minHeight: 19).id(name)
                     }
-                }.padding(.horizontal, 3)
+                }.padding(.horizontal, 4)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .onChange(of: active) { _, value in
                 withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { reader.scrollTo(value, anchor: .center) }
             }
         }
-        .frame(height: 27)
+        .frame(height: monthHeight)
         .accessibilityIdentifier("visible-months")
     }
 
     private func synopsis(_ film: Film) -> some View {
         CardPanel(space: 5) {
             HStack(spacing: 6) {
-                if ranked { Text("#\(selected + 1)").font(.headline.weight(.heavy)).foregroundStyle(.gold) }
+                if ranked { Text("#\(selected + 1)").font(.headline.weight(.heavy)).foregroundStyle(Color.gold) }
                 Text(film.title).font(.headline.weight(.bold)).lineLimit(2).accessibilityIdentifier("current-film")
                 if library.withLola(film) { Image(systemName: "heart.fill").foregroundStyle(.pink).accessibilityLabel("Con Lola") }
             }
-            let seasons = library.pendingSeasons(film).map { "T\($0)" }.joined(separator: " · ")
-            Text([film.summary, seasons].filter { !$0.isEmpty }.joined(separator: " · "))
-                .font(.caption).foregroundStyle(.qvQuiet).lineLimit(2)
+            Text(film.summary).font(.caption).foregroundStyle(Color.qvQuiet).lineLimit(2)
+            let seasons = library.pendingSeasons(film)
+            if !seasons.isEmpty {
+                let flags = library.lolaSeasons(film)
+                HStack(spacing: 7) {
+                    ForEach(seasons.prefix(8), id: \.self) { season in
+                        if flags.contains(season) {
+                            Label("T\(season)", systemImage: "heart.fill").foregroundStyle(.pink)
+                                .accessibilityLabel("Temporada \(season) con Lola")
+                        } else { Text("T\(season)").accessibilityLabel("Temporada \(season) pendiente") }
+                    }
+                }.font(.caption2.weight(.semibold))
+            }
             CompactServices(offers: film.services)
             HStack {
                 if let rating = film.imdb {
                     Text("IMDb").font(.caption2.weight(.heavy)).foregroundStyle(.black)
-                        .padding(.horizontal, 4).padding(.vertical, 2).background(.gold, in: .rect(cornerRadius: 3))
+                        .padding(.horizontal, 4).padding(.vertical, 2).background(Color.badgeYellow, in: .rect(cornerRadius: 3))
                     Text(rating, format: .number.precision(.fractionLength(1))).font(.caption.weight(.bold))
                 }
                 Spacer(minLength: 6)
                 Button { open(film) } label: {
                     Label("Abrir ficha", systemImage: "arrow.down").font(.caption.weight(.bold)).frame(minHeight: 44)
-                }.buttonStyle(.glass).tint(.gold).accessibilityIdentifier("open-film")
+                }.buttonStyle(.glass).tint(Color.gold).accessibilityIdentifier("open-film")
             }
         }
-        .overlay(alignment: .top) { Capsule().fill(.gold).frame(height: 1.5).padding(.horizontal, 12).allowsHitTesting(false) }
+        .overlay(alignment: .top) { Capsule().fill(Color.gold).frame(height: 1.5).padding(.horizontal, 12).allowsHitTesting(false) }
     }
 }

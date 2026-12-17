@@ -43,25 +43,26 @@ struct RootScreen: View {
                     .accessibilityIdentifier("notice")
             }
         }
-        .foregroundStyle(.qvText)
-        .tint(.gold)
+        .foregroundStyle(Color.qvText)
+        .tint(Color.gold)
         .safeAreaInset(edge: .bottom, spacing: 5) { dock.padding(.horizontal, 14).padding(.bottom, 2) }
         .sheet(item: $detail) { film in
-            FilmDetail(film: film).environmentObject(library).foregroundStyle(.qvText).tint(.gold)
+            FilmDetail(film: film).environmentObject(library).foregroundStyle(Color.qvText).tint(Color.gold)
                 .presentationDetents([.large]).presentationDragIndicator(.visible)
         }
     }
     private var brand: some View {
         HStack(spacing: 8) {
-            Image("QueVerIcon").resizable().frame(width: 32, height: 32)
-                .clipShape(.rect(cornerRadius: 8)).accessibilityHidden(true)
-            Text("Qué ver").font(.system(size: 23, weight: .heavy)).foregroundStyle(.gold)
-                .accessibilityAddTraits(.isHeader)
+            Text("Que ver..?").font(.system(size: 22, weight: .heavy)).foregroundStyle(Color.gold)
+                .accessibilityLabel("Qué ver").accessibilityAddTraits(.isHeader)
+            Image(systemName: "popcorn.fill").font(.subheadline.weight(.bold)).foregroundStyle(Color.gold).accessibilityHidden(true)
             Spacer(minLength: 0)
             if library.isDemo {
-                Text("Simulación").font(.caption2.weight(.bold)).foregroundStyle(.gold)
-                    .padding(5).background(.black.opacity(0.2), in: .capsule)
+                Text("Simulación").font(.caption2.weight(.bold)).foregroundStyle(Color.gold)
+                    .padding(5).background(.black.opacity(0.14), in: .capsule)
             }
+            Image("QueVerIcon").resizable().frame(width: 34, height: 34)
+                .clipShape(.rect(cornerRadius: 8)).accessibilityHidden(true)
         }.frame(minHeight: 44)
             .padding(.horizontal, 3)
     }
@@ -76,14 +77,14 @@ struct RootScreen: View {
                         Text(p.name).font(.caption2.weight(.semibold)).lineLimit(1)
                     }
                     .frame(maxWidth: .infinity, minHeight: 48)
-                    .background(destination == p ? .gold.opacity(0.18) : .clear, in: .capsule)
-                    .foregroundStyle(destination == p ? .gold : .qvText)
+                    .background(destination == p ? Color.gold.opacity(0.18) : .clear, in: .capsule)
+                    .foregroundStyle(destination == p ? Color.gold : Color.qvText)
                     .contentShape(Capsule())
                 }.buttonStyle(.plain).accessibilityLabel(p.name).accessibilityIdentifier("tab-\(p.rawValue)")
                     .accessibilityAddTraits(destination == p ? .isSelected : [])
             }
         }
-        .padding(4).glassEffect(.regular.tint(.black.opacity(0.25)), in: .capsule)
+        .padding(4).glassEffect(.regular.tint(Color.qvGlass), in: .capsule)
     }
     private func page<Page: View>(_ p: Destination, @ViewBuilder _ view: () -> Page) -> some View {
         view().opacity(destination == p ? 1 : 0).allowsHitTesting(destination == p).accessibilityHidden(destination != p)

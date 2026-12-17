@@ -121,8 +121,18 @@ private struct CopyData: Codable {
 private struct CopyEnvelope: Codable {
     var app = "que-ver"
     var v = "ios-1.0"
-    var date: String? = nil
+    var date: String?
     var data: CopyData
+    private enum CodingKeys: String, CodingKey { case app, v, date, data }
+    init(date: String?, data: CopyData) { self.date = date; self.data = data }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        app = try c.decode(String.self, forKey: .app)
+        v = (try? c.decode(String.self, forKey: .v))
+            ?? (try? c.decode(Int.self, forKey: .v)).map(String.init) ?? "unknown"
+        date = try c.decodeIfPresent(String.self, forKey: .date)
+        data = try c.decode(CopyData.self, forKey: .data)
+    }
 }
 
 protocol FilmCatalog {
@@ -175,9 +185,9 @@ struct DemoCatalog: FilmCatalog {
     var file: URL { URL.documentsDirectory.appending(path: "que-ver-listas.json") }
     var hasGeminiKey: Bool { (try? SavedKey.get())?.isEmpty == false }
 
-    init() {
+    init(useSimulatorFixture: Bool = ProcessInfo.processInfo.environment["QUEVER_TEST_FIXTURE"] == "1") {
         #if targetEnvironment(simulator)
-        if ProcessInfo.processInfo.environment["QUEVER_TEST_FIXTURE"] == "1" {
+        if useSimulatorFixture {
             isDemo = true; catalog = DemoCatalog()
             var a = DemoCatalog.films[0]; a.watchedAt = 1_796_860_800_000
             var b = DemoCatalog.films[2]; b.watchedAt = 1_792_137_600_000

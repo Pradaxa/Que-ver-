@@ -13,6 +13,7 @@ import UniformTypeIdentifiers
     @State private var errorText: String?
     @State private var pastePanel = false
     @State private var paste = ""
+    @State private var extractedCount: Int?
     @State private var searchTask: Task<Void, Never>?
     @FocusState private var focus: Bool
 
@@ -21,15 +22,15 @@ import UniformTypeIdentifiers
             CardPanel {
                 HStack {
                     TextField("", text: $query, prompt: Text(mode == "title" ? "Película o serie…" : "Describe la película o serie…")
-                        .foregroundColor(.qvQuiet))
-                        .foregroundStyle(.qvText).tint(.gold).padding(.horizontal, 12)
+                        .foregroundColor(Color.qvQuiet))
+                        .foregroundStyle(Color.qvText).tint(Color.gold).padding(.horizontal, 12)
                         .submitLabel(.search).autocorrectionDisabled().focused($focus)
                         .accessibilityIdentifier("search-field").onSubmit { focus = false; submit() }
                     if !query.isEmpty {
                         Button { query = ""; clearResults() } label: { Image(systemName: "xmark.circle.fill").frame(width: 42, height: 44) }
                             .buttonStyle(.plain).accessibilityLabel("Borrar búsqueda")
                     }
-                }.frame(minHeight: 44).background(.black.opacity(0.40), in: .rect(cornerRadius: 13))
+                }.frame(minHeight: 44).background(Color.qvInset, in: .rect(cornerRadius: 13))
                 GlassEffectContainer(spacing: 5) {
                     HStack(spacing: 6) {
                         Option(name: "Por título", icon: "magnifyingglass", isOn: mode == "title") { setMode("title") }
@@ -45,7 +46,7 @@ import UniformTypeIdentifiers
                 }
             }
             if pending {
-                ProgressView("Buscando…").tint(.gold).frame(maxWidth: .infinity).padding()
+                ProgressView("Buscando…").tint(Color.gold).frame(maxWidth: .infinity).padding()
                 Spacer(minLength: 0)
             } else if !entries.isEmpty {
                 DiscCarousel(films: entries, open: open)
@@ -81,7 +82,12 @@ import UniformTypeIdentifiers
         }
     }
     private var hint: String {
-        if errorText != nil { return "El catálogo real depende de una fuente autorizada. Tus listas locales sí pueden abrirse." }
+        if errorText != nil {
+            if let extractedCount {
+                return "Títulos detectados: \(extractedCount). Sin conexión al catálogo no se pueden mostrar sus fichas."
+            }
+            return "El catálogo real depende de una fuente autorizada. Tus listas locales sí pueden abrirse."
+        }
         if didSearch { return "Prueba otra palabra o revisa el título." }
         if mode == "ai" { return library.hasGeminiKey ? "Describe lo que quieres encontrar o pega una respuesta de Gemini." : "Añade tu clave en Ajustes o pega una respuesta de Gemini." }
         return "Empieza a escribir para buscar películas o series."
@@ -91,7 +97,7 @@ import UniformTypeIdentifiers
         focus = false; mode = value; query = ""; clearResults()
     }
     private func clearResults() {
-        searchTask?.cancel(); pending = false; didSearch = false; entries = []; errorText = nil
+        searchTask?.cancel(); pending = false; didSearch = false; entries = []; errorText = nil; extractedCount = nil
     }
     private func submit() {
         let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -117,20 +123,22 @@ import UniformTypeIdentifiers
         }
     }
     private func loadPasted() {
-        let list = paste.split(whereSeparator: \.isNewline).prefix(40).map {
-            $0.replacingOccurrences(of: #"^\s*(?:[•*\-]|\d+[.)])\s*"#, with: "", options: .regularExpression)
-                .replacingOccurrences(of: "**", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
-        }.filter { $0.count > 1 }
+        let list = PastedTitle.extract(from: paste)
         guard !list.isEmpty else { library.notify("No se detectaron títulos"); return }
+        extractedCount = list.count
         searchTask?.cancel()
         searchTask = Task {
             pending = true; didSearch = true; errorText = nil
             var found: [Film] = []
             do {
                 for title in list {
-                    let results = try await library.catalog.search(title)
+                    let results = try await library.catalog.search(title.name)
                     guard !Task.isCancelled else { return }
-                    if let match = results.first, !found.contains(where: { $0.id == match.id }) { found.append(match) }
+                    let preferred = results.first { film in
+                        film.title.compare(title.name, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+                            && (title.year == nil || film.year == title.year)
+                    } ?? results.first
+                    if let preferred, !found.contains(where: { $0.id == preferred.id }) { found.append(preferred) }
                 }
                 entries = found
             } catch {
@@ -161,7 +169,7 @@ import UniformTypeIdentifiers
             }
             Text(chosen.name).font(.subheadline.weight(.semibold)).padding(.leading, 7).accessibilityIdentifier("top-platform")
             if loading {
-                ProgressView("Cargando lo más visto…").tint(.gold).frame(maxWidth: .infinity).padding()
+                ProgressView("Cargando lo más visto…").tint(Color.gold).frame(maxWidth: .infinity).padding()
                 Spacer(minLength: 0)
             } else if !results.isEmpty {
                 DiscCarousel(films: results, ranked: true, open: open)

@@ -30,21 +30,21 @@ struct SettingsView: View {
                 CardPanel {
                     Label("Búsqueda por descripción", systemImage: "sparkles").font(.headline)
                     Text(library.hasGeminiKey ? "Clave de Gemini guardada en este iPhone." : "Sin clave de Gemini.")
-                        .font(.subheadline).foregroundStyle(.qvQuiet)
+                        .font(.subheadline).foregroundStyle(Color.qvQuiet)
                     SecureField("Clave de Gemini", text: $key).textContentType(.password).font(.subheadline)
                         .autocorrectionDisabled().textInputAutocapitalization(.never).padding(12)
-                        .frame(minHeight: 44).background(.black.opacity(0.28), in: .rect(cornerRadius: 10))
+                        .frame(minHeight: 44).background(Color.qvInset, in: .rect(cornerRadius: 10))
                     HStack {
                         MainAction(title: "Guardar", systemImage: "lock") { save(key) }
                             .disabled(key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         if library.hasGeminiKey { Option(name: "Quitar clave", icon: "trash") { save("") } }
                     }
-                    Text("La búsqueda en directo aún no está disponible.").font(.caption).foregroundStyle(.qvQuiet)
+                    Text("La búsqueda en directo aún no está disponible.").font(.caption).foregroundStyle(Color.qvQuiet)
                 }
                 CardPanel {
                     Label("Copia local", systemImage: "externaldrive").font(.headline)
                     Text("Exporta tus listas y ajustes o importa una copia JSON de Qué ver. Las claves no se copian.")
-                        .font(.subheadline).foregroundStyle(.qvQuiet)
+                        .font(.subheadline).foregroundStyle(Color.qvQuiet)
                     GlassEffectContainer(spacing: 5) {
                         HStack(spacing: 5) {
                             Option(name: "Exportar", icon: "square.and.arrow.up", compact: true) {
@@ -57,7 +57,7 @@ struct SettingsView: View {
                 }
                 CardPanel {
                     Text("Qué ver \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")").font(.subheadline.weight(.semibold))
-                    Text("Versión nativa · iOS 26 · Catálogo en directo pendiente de conexión").font(.caption).foregroundStyle(.qvQuiet)
+                    Text("Versión nativa · iOS 26 · Catálogo en directo pendiente de conexión").font(.caption).foregroundStyle(Color.qvQuiet)
                 }
             }.padding(.bottom, 9)
         }

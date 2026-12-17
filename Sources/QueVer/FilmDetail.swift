@@ -18,11 +18,11 @@ struct FilmDetail: View {
                                     .clipShape(.rect(cornerRadius: 10)).accessibilityHidden(true)
                                 VStack(alignment: .leading, spacing: 6) {
                                     Text(film.title).font(.title2.weight(.bold)).accessibilityAddTraits(.isHeader)
-                                    Text(film.summary).font(.subheadline).foregroundStyle(.qvQuiet)
+                                    Text(film.summary).font(.subheadline).foregroundStyle(Color.qvQuiet)
                                     if let rating = film.imdb {
                                         HStack(spacing: 5) {
                                             Text("IMDb").font(.caption.weight(.heavy)).foregroundStyle(.black)
-                                                .padding(4).background(.gold, in: .rect(cornerRadius: 4))
+                                                .padding(4).background(Color.badgeYellow, in: .rect(cornerRadius: 4))
                                             Text(rating, format: .number.precision(.fractionLength(1))).font(.subheadline.weight(.bold))
                                         }
                                     }
@@ -63,21 +63,21 @@ struct FilmDetail: View {
                         if let text = film.synopsis, !text.isEmpty {
                             CardPanel {
                                 Text("Sinopsis").font(.headline).accessibilityAddTraits(.isHeader)
-                                Text(text).font(.subheadline).foregroundStyle(.qvQuiet).lineLimit(fullSynopsis ? nil : 4)
+                                Text(text).font(.subheadline).foregroundStyle(Color.qvQuiet).lineLimit(fullSynopsis ? nil : 4)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                 if text.count > 150 {
                                     Button(fullSynopsis ? "Leer menos" : "Leer más") { fullSynopsis.toggle() }
-                                        .buttonStyle(.glass).tint(.gold)
+                                        .buttonStyle(.glass).tint(Color.gold)
                                 }
                             }
                         }
                         if !(film.director ?? []).isEmpty || !(film.actors ?? []).isEmpty {
                             CardPanel {
                                 if let a = film.director, !a.isEmpty {
-                                    Text("Dirección").font(.headline); Text(a.joined(separator: ", ")).font(.subheadline).foregroundStyle(.qvQuiet)
+                                    Text("Dirección").font(.headline); Text(a.joined(separator: ", ")).font(.subheadline).foregroundStyle(Color.qvQuiet)
                                 }
                                 if let a = film.actors, !a.isEmpty {
-                                    Text("Reparto").font(.headline); Text(a.joined(separator: ", ")).font(.subheadline).foregroundStyle(.qvQuiet)
+                                    Text("Reparto").font(.headline); Text(a.joined(separator: ", ")).font(.subheadline).foregroundStyle(Color.qvQuiet)
                                 }
                             }
                         }
@@ -86,15 +86,15 @@ struct FilmDetail: View {
             }
             .navigationTitle("Ficha")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cerrar", systemImage: "xmark") { dismiss() }.tint(.gold) } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cerrar", systemImage: "xmark") { dismiss() }.tint(Color.gold) } }
         }
         .task(id: film.id) { if let details = try? await library.catalog.detail(film), !Task.isCancelled { film = details } }
     }
     private func seasonButton(_ icon: String, _ label: String, _ selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon).frame(width: 44, height: 44)
-                .foregroundStyle(selected ? Color.gold : .qvQuiet)
-                .glassEffect(.regular.tint(selected ? .gold.opacity(0.2) : .clear).interactive(), in: .circle)
+                .foregroundStyle(selected ? Color.gold : Color.qvQuiet)
+                .glassEffect(.regular.tint(selected ? Color.gold.opacity(0.2) : .clear).interactive(), in: .circle)
         }.buttonStyle(.plain).accessibilityLabel(label).accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

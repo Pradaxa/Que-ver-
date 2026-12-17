@@ -22,6 +22,15 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: '1'
+  QueVerTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests/QueVerTests]
+    dependencies: [{target: QueVer}]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pradaxa.quever.tests
+        GENERATE_INFOPLIST_FILE: YES
   QueVerUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -36,6 +45,7 @@ schemes:
     build:
       targets:
         QueVer: all
+        QueVerTests: [test]
         QueVerUITests: [test]
     test:
-      targets: [QueVerUITests]
+      targets: [QueVerTests, QueVerUITests]

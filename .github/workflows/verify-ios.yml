@@ -8,6 +8,8 @@ jobs:
   verify:
     runs-on: macos-15
     timeout-minutes: 28
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,7 +38,7 @@ jobs:
       - name: Generate and compile for iPhone
         run: |
           set -euo pipefail
-          brew install xcodegen
+          if ! command -v xcodegen; then brew install xcodegen; fi
           xcodegen generate
           mkdir -p "$RUNNER_TEMP/review/Payload"
           xcodebuild -scheme QueVer -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/device" CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO build | tee "$RUNNER_TEMP/device.log"
