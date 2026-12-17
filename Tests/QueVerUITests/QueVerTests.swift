@@ -23,6 +23,12 @@ final class QueVerTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Ficha"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts[selected].exists)
         snapshot(app, "04-Ficha")
+        app.navigationBars["Ficha"].buttons.firstMatch.tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        left.press(forDuration: 0.08, thenDragTo: right, withVelocity: .slow, thenHoldForDuration: 0.16)
+        expectation(for: NSPredicate(format: "label == %@", "Órbita de papel"), evaluatedWith: title)
+        waitForExpectations(timeout: 5)
+        snapshot(app, "10-Top10-swipe-back")
     }
     func testSearchByTitleShowsAResult() {
         let app = launch()

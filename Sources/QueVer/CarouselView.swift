@@ -58,8 +58,8 @@ struct DiscCarousel: View {
             GeometryReader { layout in
                 let h = layout.size.height
                 let width = layout.size.width
-                let captions: CGFloat = films[selected].services.isEmpty ? 161 : 176
-                let seasonSpace: CGFloat = library.pendingSeasons(films[selected]).isEmpty ? 0 : 20
+                let captions: CGFloat = 176
+                let seasonSpace: CGFloat = films.contains { !library.pendingSeasons($0).isEmpty } ? 20 : 0
                 let posterWidth = max(74, min(width * 0.53, 224, (h - captions - seasonSpace - (watched ? monthHeight + 7 : 0)) / 1.5))
                 let posterHeight = posterWidth * 1.5
                 VStack(spacing: 7) {
@@ -126,35 +126,8 @@ struct DiscCarousel: View {
     }
 
     private func rendered(_ film: Film, width: CGFloat, gap: Double) -> some View {
-        let magnitude = abs(gap)
-        let progress = min(1, magnitude)
-        let direction = gap < 0 ? -1.0 : 1.0
-        let shape = progress * progress * (3 - 2 * progress)
-        let spacing = Double(width) * 0.49 * progress + magnitude * 49
-        let angle = 79 * shape
-        let h = width * 1.5
-        let spine = FilmCover(film: film).base
-        return ZStack {
-            FilmCover(film: film)
-                .frame(width: width, height: h)
-                .clipShape(.rect(cornerRadius: 12))
-                .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(0.2), lineWidth: 1) }
-                .rotation3DEffect(.degrees(-direction * angle), axis: (0, 1, 0), perspective: 0.58)
-            HStack(spacing: 0) {
-                RoundedRectangle(cornerRadius: 5)
-                    .fill(LinearGradient(colors: [.white.opacity(0.24), spine, .black.opacity(0.74)], startPoint: .leading, endPoint: .trailing))
-                    .overlay {
-                        Text(film.title).font(.caption2.weight(.bold)).lineLimit(1)
-                            .frame(width: h - 22).rotationEffect(.degrees(-90)).foregroundStyle(.white)
-                    }
-                    .frame(width: 23, height: h - 8)
-            }
-            .opacity(max(0, (progress - 0.18) / 0.82))
-            .offset(x: CGFloat(-direction) * width * 0.15 * CGFloat(progress))
-        }
-        .scaleEffect(1 - 0.10 * progress)
-        .offset(x: CGFloat(direction * spacing))
-        .opacity(magnitude > 2.7 ? max(0, (3.15 - magnitude) / 0.45) : 1)
+        DiscBox(film: film, width: width, gap: gap)
+            .opacity(abs(gap) > 2.7 ? max(0, (3.15 - abs(gap)) / 0.45) : 1)
     }
 
     private var months: some View {
