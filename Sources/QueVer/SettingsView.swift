@@ -53,7 +53,7 @@ struct SettingsView: View {
                             .disabled(key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         if library.hasGeminiKey { Option(name: "Quitar clave", icon: "trash") { save("") } }
                     }
-                    Text("La búsqueda en directo aún no está disponible.").font(.caption).foregroundStyle(Color.qvQuiet)
+                    Text("Con tu clave guardada, «Preguntar a Gemini» busca por descripción.").font(.caption).foregroundStyle(Color.qvQuiet)
                 }
                 CardPanel {
                     Label("Copia local", systemImage: "externaldrive").font(.headline)
@@ -71,7 +71,7 @@ struct SettingsView: View {
                 }
                 CardPanel {
                     Text("Qué ver \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")").font(.subheadline.weight(.semibold))
-                    Text("Versión nativa · iOS 26 · Catálogo en directo pendiente de conexión").font(.caption).foregroundStyle(Color.qvQuiet)
+                    Text("Versión nativa · iOS 26 · Catálogo JustWatch España").font(.caption).foregroundStyle(Color.qvQuiet)
                 }
             }.padding(.bottom, 9)
         }
