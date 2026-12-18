@@ -9,8 +9,13 @@ final class QueVerTests: XCTestCase {
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         XCTAssertEqual(title.label, "Órbita de papel")
         XCTAssertLessThan(app.buttons["open-film"].frame.maxY, app.buttons["tab-top"].frame.minY)
-        let platformNames = ["Netflix", "HBO Max", "Disney+", "SkyShowtime", "Prime Video", "Movistar+", "Filmin"]
-        for name in platformNames { XCTAssertTrue(app.buttons[name].exists, name) }
+        let platformNames = [("nfx", "Netflix"), ("mxx", "HBO Max"), ("dnp", "Disney+"), ("sst", "SkyShowtime"),
+                             ("prv", "Prime Video"), ("mp9", "Movistar+"), ("fil", "Filmin")]
+        for (id, name) in platformNames {
+            let chip = app.buttons["platform-option-\(id)"]
+            XCTAssertTrue(chip.exists, name)
+            XCTAssertEqual(chip.label, name)
+        }
         let all = app.descendants(matching: .any)
         for id in ["nfx", "mxx", "dnp", "sst", "prv", "mp9", "fil"] {
             let mark = all["platform-summary-\(id)"].firstMatch
@@ -21,7 +26,7 @@ final class QueVerTests: XCTestCase {
         let carousel = app.descendants(matching: .any)["disc-carousel"].firstMatch
         XCTAssertTrue(carousel.exists)
         XCTAssertFalse(app.staticTexts["top-platform"].exists)
-        XCTAssertGreaterThan(carousel.frame.minY, app.buttons["Netflix"].frame.maxY)
+        XCTAssertGreaterThan(carousel.frame.minY, app.buttons["platform-option-nfx"].frame.maxY)
         XCTAssertLessThan(carousel.frame.maxY, app.buttons["open-film"].frame.minY)
         let right = carousel.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.55))
         let left = carousel.coordinate(withNormalizedOffset: CGVector(dx: 0.32, dy: 0.55))

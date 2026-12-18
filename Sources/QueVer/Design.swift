@@ -249,8 +249,10 @@ struct PlatformGrid: View {
                 ForEach(choices) { p in
                     if let artwork = PlatformMark.image(for: p.id) {
                         PlatformChoice(platform: p, selected: selection == p.id, artwork: artwork) { choose(p.id) }
+                            .accessibilityIdentifier("platform-option-\(p.id)")
                     } else {
                         Option(name: p.name, isOn: selection == p.id, compact: true) { choose(p.id) }
+                            .accessibilityIdentifier("platform-option-\(p.id)")
                     }
                 }
             }
