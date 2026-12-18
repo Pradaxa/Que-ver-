@@ -300,32 +300,6 @@ struct MainAction: View {
     }
 }
 
-struct CompactServices: View {
-    let offers: [Offer]
-    var body: some View {
-        if offers.isEmpty {
-            Text("Sin suscripción ahora").font(.caption).foregroundStyle(Color.qvQuiet)
-        } else {
-            HStack(spacing: 8) {
-                ForEach(Array(offers.prefix(5))) { offer in
-                    if let icon = Film.trustedMedia(offer.icon) {
-                        AsyncImage(url: icon) { phase in
-                            if let image = phase.image { image.resizable().scaledToFit() }
-                            else { Image(systemName: "play.tv.fill").foregroundStyle(Color.gold) }
-                        }
-                        .frame(width: 23, height: 23).clipShape(.rect(cornerRadius: 5))
-                        .accessibilityLabel(offer.name)
-                    } else {
-                        Text(offer.name).font(.caption2.weight(.semibold)).lineLimit(1)
-                            .padding(.horizontal, 7).padding(.vertical, 4)
-                            .background(.white.opacity(0.09), in: .capsule)
-                    }
-                }
-            }
-        }
-    }
-}
-
 struct SynopsisServices: View {
     let offers: [Offer]
     var body: some View {

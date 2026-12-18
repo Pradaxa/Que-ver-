@@ -83,6 +83,34 @@ struct Film: Codable, Identifiable, Hashable {
         return year.map(String.init) ?? ""
     }
     var summary: String { ([dateInfo] + (genres ?? [])).filter { !$0.isEmpty }.joined(separator: " · ") }
+    var detailMetadata: String {
+        ([dateInfo, isSeries ? "Serie" : "Película"] + Array((genres ?? []).prefix(3)))
+            .filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+    var detailSeasonNumbers: [Int] {
+        guard isSeries else { return [] }
+        if let seasonCount, seasonCount > 0, seasonCount <= 250 { return Array(1...seasonCount) }
+        return Set((seasonsList ?? []).map(\.num).filter { $0 > 0 }).sorted()
+    }
+    func detailOffers(season: Int?) -> [Offer]? {
+        if let season, isSeries {
+            guard let entry = seasonsList?.first(where: { $0.num == season }) else { return nil }
+            return Self.unique(entry.plats)
+        }
+        return Self.unique(plats ?? [])
+    }
+    var detailCredits: (direction: String?, cast: String?, synopsis: String?)? {
+        let direction = director?.lazy.compactMap(Self.detailText).first
+        let names = (actors ?? []).compactMap(Self.detailText)
+        let cast = names.isEmpty ? nil : names.joined(separator: ", ")
+        let text = synopsis.flatMap(Self.detailText)
+        if direction == nil, cast == nil, text == nil { return nil }
+        return (direction, cast, text)
+    }
+    private static func detailText(_ raw: String) -> String? {
+        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty ? nil : text
+    }
     var month: String {
         guard let watchedAt, watchedAt > 0 else { return "Sin fecha" }
         let format = DateFormatter(); format.locale = Locale(identifier: "es_ES"); format.dateFormat = "LLLL yyyy"
@@ -152,11 +180,15 @@ struct WaitingForCatalog: FilmCatalog {
 #if targetEnvironment(simulator)
 struct DemoCatalog: FilmCatalog {
     static let films: [Film] = [
-        Film(id: "mock-orbita", title: "Órbita de papel", type: "movie", year: 2025, genres: ["Aventura"], director: ["Dirección ficticia"],
-             actors: ["Reparto ficticio"], synopsis: "Una estación imaginaria recibe un mensaje que nunca debió llegar. Ficha de prueba.", imdb: 7.8,
-             plats: Service.es.map { Offer(id: $0.id, name: $0.name) }),
-        Film(id: "mock-mapa", title: "El mapa del viento", type: "show", year: 2024, genres: ["Misterio"], imdb: 8.1,
-             seasonsList: [.init(num: 1, plats: []), .init(num: 2, plats: [.init(id: "prv", name: "Prime Video")])], seasonCount: 2),
+        Film(id: "mock-orbita", title: "Órbita de papel", type: "movie", year: 2025, genres: ["Aventura", "Ciencia ficción", "Misterio", "Drama"],
+             director: ["Nora Varela"], actors: ["Iria Lago", "Bruno Vidal", "Leo Souto"],
+             synopsis: "Una estación imaginaria recibe un mensaje que nunca debió llegar. Para descubrir quién lo envió, una joven cartógrafa tendrá que reconstruir la ruta de una nave perdida antes de que termine la noche. En el camino encuentra un mapa que dibuja órbitas que aún no existen.",
+             imdb: 7.8, plats: Service.es.map { Offer(id: $0.id, name: $0.name) }),
+        Film(id: "mock-mapa", title: "El mapa del viento", type: "show", year: 2024, genres: ["Misterio", "Aventura"],
+             director: ["Vega Castro"], actors: ["Aina Ríos", "Hugo Paz", "Mara Font"],
+             synopsis: "En un pueblo de costa, dos hermanos descubren que las corrientes dibujan cada noche una ruta distinta. Un viejo faro guarda la pista que une las rutas con una desaparición sin resolver.",
+             imdb: 8.1, plats: [.init(id: "prv", name: "Prime Video"), .init(id: "fil", name: "Filmin")],
+             seasonsList: [.init(num: 1, plats: []), .init(num: 2, plats: [.init(id: "prv", name: "Prime Video")])], seasonCount: 3),
         Film(id: "mock-luz", title: "La última luz", type: "movie", year: 2023, genres: ["Drama"], imdb: 7.2),
         Film(id: "mock-circulo", title: "Círculo de arena", type: "movie", year: 2024, genres: ["Comedia"]),
         Film(id: "mock-norte", title: "La ruta del norte", type: "movie", year: 2022, genres: ["Drama"]),
