@@ -50,10 +50,12 @@ struct CardSurface: ViewModifier {
 
 struct CardPanel<Content: View>: View {
     var space: CGFloat = 9
+    var verticalInset: CGFloat = 12
     @ViewBuilder var content: Content
     var body: some View {
         VStack(alignment: .leading, spacing: space) { content }
-            .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 12).padding(.vertical, verticalInset)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .modifier(CardSurface())
     }
 }

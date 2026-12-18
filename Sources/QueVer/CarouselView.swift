@@ -57,9 +57,9 @@ struct DiscCarousel: View {
             GeometryReader { layout in
                 let h = layout.size.height
                 let width = layout.size.width
-                let captions: CGFloat = 176
+                let captions: CGFloat = ranked ? 184 : 176
                 let seasonSpace: CGFloat = films.contains { !library.pendingSeasons($0).isEmpty } ? 20 : 0
-                let posterWidth = max(74, min(width * 0.53, 224, (h - captions - seasonSpace - (watched ? monthHeight + 7 : 0)) / 1.5))
+                let posterWidth = max(74, min(width * (ranked ? 0.56 : 0.53), 224, (h - captions - seasonSpace - (watched ? monthHeight + 7 : 0)) / 1.5))
                 let posterHeight = posterWidth * 1.5
                 VStack(spacing: 7) {
                     if watched { months }
@@ -155,7 +155,7 @@ struct DiscCarousel: View {
     }
 
     private func synopsis(_ film: Film) -> some View {
-        CardPanel(space: 5) {
+        CardPanel(space: 5, verticalInset: ranked ? 16 : 12) {
             HStack(spacing: 6) {
                 if ranked { Text("#\(selected + 1)").font(.headline.weight(.heavy)).foregroundStyle(Color.gold) }
                 Text(film.title).font(.headline.weight(.bold)).lineLimit(2).accessibilityIdentifier("current-film")

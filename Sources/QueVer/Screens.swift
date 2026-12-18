@@ -259,7 +259,6 @@ import UniformTypeIdentifiers
                 }
                 PlatformGrid(choices: Service.es, selection: chosen.id) { library.setTop(service: $0) }
             }
-            Text(chosen.name).font(.subheadline.weight(.semibold)).padding(.leading, 7).accessibilityIdentifier("top-platform")
             if loading {
                 ProgressView("Cargando lo más visto…").tint(Color.gold).frame(maxWidth: .infinity).padding()
                 Spacer(minLength: 0)

@@ -20,6 +20,9 @@ final class QueVerTests: XCTestCase {
         snapshot(app, "02-Top10-initial")
         let carousel = app.descendants(matching: .any)["disc-carousel"].firstMatch
         XCTAssertTrue(carousel.exists)
+        XCTAssertFalse(app.staticTexts["top-platform"].exists)
+        XCTAssertGreaterThan(carousel.frame.minY, app.buttons["Netflix"].frame.maxY)
+        XCTAssertLessThan(carousel.frame.maxY, app.buttons["open-film"].frame.minY)
         let right = carousel.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.55))
         let left = carousel.coordinate(withNormalizedOffset: CGVector(dx: 0.32, dy: 0.55))
         right.press(forDuration: 0.08, thenDragTo: left, withVelocity: .slow, thenHoldForDuration: 0.16)
