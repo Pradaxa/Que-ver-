@@ -62,8 +62,6 @@ struct RootScreen: View {
                 Text("Simulación").font(.caption2.weight(.bold)).foregroundStyle(Color.gold)
                     .padding(5).background(.black.opacity(0.14), in: .capsule)
             }
-            Image("QueVerIcon").resizable().frame(width: 34, height: 34)
-                .clipShape(.rect(cornerRadius: 8)).accessibilityHidden(true)
         }.frame(minHeight: 44)
             .padding(.horizontal, 3)
     }
