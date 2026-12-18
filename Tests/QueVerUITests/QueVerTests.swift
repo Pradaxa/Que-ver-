@@ -252,27 +252,31 @@ final class QueVerTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["current-film"].waitForExistence(timeout: 5))
         snapshot(app, "17-Top10-logos-claro")
     }
-    func testRealCatalogShowsRealTitlesWithPosters() {
+    func testRealCatalogTopShowsATitle() {
         let app = launch(useFixtures: false)
         XCTAssertFalse(app.staticTexts["Simulación"].exists)
         app.buttons["tab-top"].tap()
-        // Catálogo real JustWatch: espera breve sin bloquear la suite si la red
-        // del simulador va lenta; la captura deja ver carátulas e iconos app.
+
         let title = app.staticTexts["current-film"]
-        _ = title.waitForExistence(timeout: 12)
+        XCTAssertTrue(title.waitForExistence(timeout: 25), "Top 10 no mostró un título real")
+        XCTAssertFalse(title.label.isEmpty)
+        XCTAssertNotEqual(title.label, "Órbita de papel")
         snapshot(app, "30-Top10-real-justwatch")
-        if title.exists {
-            XCTAssertNotEqual(title.label, "Órbita de papel")
-        }
-        app.buttons["tab-find"].tap()
+    }
+
+    func testRealCatalogSearchShowsDune() {
+        // Start a new process on Buscar. Top 10 must not have loaded in this test.
+        let app = launch(useFixtures: false)
+        XCTAssertFalse(app.staticTexts["Simulación"].exists)
         let input = app.textFields["search-field"]
         XCTAssertTrue(input.waitForExistence(timeout: 5))
-        input.tap(); input.typeText("Dune\n")
-        _ = title.waitForExistence(timeout: 12)
+        input.tap()
+        input.typeText("Dune\n")
+
+        let title = app.staticTexts["current-film"]
+        XCTAssertTrue(title.waitForExistence(timeout: 25), "Buscar no mostró resultados")
+        XCTAssertTrue(title.label.localizedStandardContains("Dune"), title.label)
         snapshot(app, "31-Buscar-dune-real")
-        if title.exists {
-            XCTAssertTrue(title.label.localizedStandardContains("Dune"), title.label)
-        }
     }
     private func returnToFirst(title: XCUIElement, from left: XCUICoordinate, to right: XCUICoordinate,
                                file: StaticString = #filePath, line: UInt = #line) {
