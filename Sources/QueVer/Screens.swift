@@ -12,7 +12,10 @@ import UniformTypeIdentifiers
     @State private var didSearch = false
     @State private var errorText: String?
     @State private var pastePanel = false
-    @State private var paste = ""
+    @State private var pastedTitles: [PastedTitle] = []
+    @State private var pasteProblem: String?
+    @State private var pastedUnresolved: [PastedTitle] = []
+    @State private var showUnresolved = false
     @State private var extractedCount: Int?
     @State private var searchTask: Task<Void, Never>?
     @FocusState private var focus: Bool
@@ -49,6 +52,13 @@ import UniformTypeIdentifiers
                 ProgressView("Buscando…").tint(Color.gold).frame(maxWidth: .infinity).padding()
                 Spacer(minLength: 0)
             } else if !entries.isEmpty {
+                if let extractedCount {
+                    Button { showUnresolved = true } label: {
+                        Label("\(entries.count) de \(extractedCount) fichas · Mismo orden", systemImage: "list.number")
+                            .font(.caption.weight(.semibold)).foregroundStyle(Color.qvText)
+                    }.buttonStyle(.plain).disabled(pastedUnresolved.isEmpty)
+                     .accessibilityIdentifier("paste-result-count")
+                }
                 DiscCarousel(films: entries, open: open)
             } else {
                 InfoBox(icon: errorText == nil ? "popcorn" : "exclamationmark.circle", title: errorText ?? (didSearch ? "Sin resultados" : "Qué ver"), message: hint)
@@ -65,23 +75,102 @@ import UniformTypeIdentifiers
             if !selected { searchTask?.cancel(); pending = false; focus = false }
         }
         .sheet(isPresented: $pastePanel) {
+            pasteReview
+        }
+        .sheet(isPresented: $showUnresolved) {
             NavigationStack {
-                ZStack {
-                    Horizon()
-                    VStack(spacing: 12) {
-                        Text("Pega la lista de Gemini. El orden se conserva al buscar sus fichas.").font(.subheadline)
-                        TextEditor(text: $paste).scrollContentBackground(.hidden).padding(7).modifier(CardSurface())
-                        MainAction(title: "Cargar fichas", systemImage: "list.bullet") { pastePanel = false; loadPasted() }
-                    }.padding(16)
-                }
-                .navigationTitle("Pegar respuesta")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { pastePanel = false } } }
+                List(Array(pastedUnresolved.enumerated()), id: \.offset) { row in Text(row.element.displayName) }
+                    .navigationTitle("Fichas no confirmadas")
+                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { showUnresolved = false } } }
             }
-            .presentationDetents([.medium, .large])
         }
     }
+    private var pasteReview: some View {
+        NavigationStack {
+            ZStack {
+                Horizon()
+                VStack(alignment: .leading, spacing: 12) {
+                    if pastedTitles.isEmpty {
+                        Text("Pega la respuesta de Gemini")
+                            .font(.headline).foregroundStyle(Color.qvText)
+                        Text("El texto completo no se muestra. Revisa los títulos y su orden antes de cargar las fichas.")
+                            .font(.subheadline).foregroundStyle(Color.qvQuiet)
+                        PasteButton(payloadType: String.self) { values in
+                            if let text = values.first { acceptPaste(text) }
+                        }.buttonStyle(.glass).accessibilityIdentifier("paste-native")
+                        if let pasteProblem {
+                            Text(pasteProblem).font(.footnote).foregroundStyle(Color.qvText)
+                        }
+                        #if targetEnvironment(simulator)
+                        if library.isDemo && ProcessInfo.processInfo.environment["QUEVER_TEST_PASTE"] == "1" {
+                            Button("Usar respuesta de prueba") { acceptPaste(Self.simulatedPaste) }
+                                .accessibilityIdentifier("paste-test-fixture")
+                        }
+                        #endif
+                        Spacer(minLength: 0)
+                    } else {
+                        HStack {
+                            Label("Respuesta pegada", systemImage: "checkmark.circle.fill").foregroundStyle(Color.qvText)
+                            Spacer()
+                            Button("Quitar") { pastedTitles = []; pasteProblem = nil }
+                                .buttonStyle(.glass).accessibilityIdentifier("paste-remove")
+                        }.font(.headline)
+                        Text("Títulos detectados: \(pastedTitles.count). Revisa el orden.")
+                            .font(.subheadline).foregroundStyle(Color.qvQuiet).accessibilityIdentifier("paste-detected")
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 0) {
+                                ForEach(Array(pastedTitles.enumerated()), id: \.offset) { row in
+                                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                                        Text("\(row.offset + 1).").monospacedDigit().foregroundStyle(Color.gold)
+                                        Text(row.element.displayName).foregroundStyle(Color.qvText)
+                                    }.font(.subheadline).frame(maxWidth: .infinity, alignment: .leading)
+                                        .padding(.horizontal, 12).padding(.vertical, 11)
+                                        .accessibilityElement(children: .combine).accessibilityIdentifier("paste-preview-\(row.offset + 1)")
+                                    if row.offset < pastedTitles.count - 1 { Divider().padding(.horizontal, 12) }
+                                }
+                            }.modifier(CardSurface())
+                        }.defaultScrollAnchor(.top)
+                        MainAction(title: "Cargar estas fichas", systemImage: "list.bullet") {
+                            pastePanel = false
+                            loadPasted(pastedTitles)
+                        }.accessibilityIdentifier("paste-load")
+                    }
+                }.padding(16)
+            }
+            .navigationTitle("Pegar respuesta")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { pastePanel = false } } }
+        }
+        .presentationDetents([.medium, .large])
+    }
+    private func acceptPaste(_ text: String) {
+        pastedTitles = []; pasteProblem = nil
+        guard text.count <= PastedTitle.maximumCharacters else {
+            pasteProblem = "La respuesta es demasiado larga. Pega solo la parte con los títulos."
+            return
+        }
+        let extracted = PastedTitle.extract(from: text)
+        guard !extracted.isEmpty else {
+            pasteProblem = "No he detectado títulos. Prueba con una lista numerada, una tabla o títulos en negrita."
+            return
+        }
+        guard extracted.count <= PastedTitle.maximumCount else {
+            pasteProblem = "Pega una lista de hasta 50 títulos."
+            return
+        }
+        pastedTitles = extracted
+    }
+    #if targetEnvironment(simulator)
+    private static let simulatedPaste = """
+    Esta introducción de prueba no debe mostrarse.
+    1. **El mapa del viento** (2024)
+    2. **Título sin ficha de prueba** (2020)
+    3. **La última luz** (2023)
+    4. **Órbita de papel** (2025)
+    """
+    #endif
     private var hint: String {
+        if errorText == nil, !pastedUnresolved.isEmpty { return "No se pudieron confirmar los títulos detectados. Revisa el nombre y el año." }
         if errorText != nil {
             if let extractedCount {
                 return "Títulos detectados: \(extractedCount). Sin conexión al catálogo no se pueden mostrar sus fichas."
@@ -97,7 +186,7 @@ import UniformTypeIdentifiers
         focus = false; mode = value; query = ""; clearResults()
     }
     private func clearResults() {
-        searchTask?.cancel(); pending = false; didSearch = false; entries = []; errorText = nil; extractedCount = nil
+        searchTask?.cancel(); pending = false; didSearch = false; entries = []; errorText = nil; extractedCount = nil; pastedUnresolved = []
     }
     private func submit() {
         let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -122,30 +211,33 @@ import UniformTypeIdentifiers
             pending = false
         }
     }
-    private func loadPasted() {
-        let list = PastedTitle.extract(from: paste)
-        guard !list.isEmpty else { library.notify("No se detectaron títulos"); return }
+    private func loadPasted(_ list: [PastedTitle]) {
+        guard !list.isEmpty else { return }
+        clearResults()
         extractedCount = list.count
-        searchTask?.cancel()
         searchTask = Task {
             pending = true; didSearch = true; errorText = nil
-            var found: [Film] = []
-            do {
-                for title in list {
+            var found: [Film] = [], unresolved: [PastedTitle] = []
+            for (index, title) in list.enumerated() {
+                do {
                     let results = try await library.catalog.search(title.name)
                     guard !Task.isCancelled else { return }
-                    let preferred = results.first { film in
-                        film.title.compare(title.name, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
-                            && (title.year == nil || film.year == title.year)
-                    } ?? results.first
-                    if let preferred, !found.contains(where: { $0.id == preferred.id }) { found.append(preferred) }
+                    let key = PastedTitle.titleKey(title.name)
+                    let candidates = results.filter { film in
+                        PastedTitle.titleKey(film.title) == key && (title.year == nil || film.year == title.year)
+                    }
+                    let unique = Set(candidates.map(\.id))
+                    if unique.count == 1, let film = candidates.first, !found.contains(where: { $0.id == film.id }) {
+                        found.append(film)
+                    } else { unresolved.append(title) }
+                } catch {
+                    guard !Task.isCancelled else { return }
+                    unresolved.append(contentsOf: list[index...])
+                    errorText = error.localizedDescription
+                    break
                 }
-                entries = found
-            } catch {
-                guard !Task.isCancelled else { return }
-                entries = []; errorText = error.localizedDescription
             }
-            pending = false
+            entries = found; pastedUnresolved = unresolved; pending = false
         }
     }
 }

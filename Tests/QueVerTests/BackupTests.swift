@@ -52,6 +52,19 @@ final class BackupTests: XCTestCase {
         XCTAssertEqual(result.map(\.name), ["Órbita de papel", "El mapa del viento", "La última luz"])
         XCTAssertEqual(result.compactMap(\.year), [2025, 2024, 2023])
     }
+    func testPasteRecognizesYearsInTablesAndDetectsOverflow() {
+        let table = """
+        | Puesto | Título | Año |
+        | :---: | --- | ---: |
+        | 1. | La bruma | 2024 |
+        | 2 | La bruma | 1999 |
+        | 1999 | 2022 |
+        """
+        let result = PastedTitle.extract(from: table)
+        XCTAssertEqual(result.map(\.displayName), ["La bruma (2024)", "La bruma (1999)", "1999 (2022)"])
+        let overflow = (1...55).map { "\($0). Título de prueba \($0)" }.joined(separator: "\n")
+        XCTAssertEqual(PastedTitle.extract(from: overflow).count, PastedTitle.maximumCount + 1)
+    }
     @MainActor func testInvalidBackupDoesNotChangeLists() throws {
         let library = Library(useSimulatorFixture: true)
         let original = library.watched

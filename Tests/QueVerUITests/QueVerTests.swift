@@ -53,6 +53,45 @@ final class QueVerTests: XCTestCase {
         waitForExpectations(timeout: 5)
         snapshot(app, "12-Reverse-hold-settled")
     }
+    func testPastedResponseReviewsBeforeLoadingAndKeepsOrder() {
+        let app = launch(includePasteFixture: true)
+        app.buttons["Por descripción"].tap()
+        app.buttons["Pegar respuesta"].tap()
+        XCTAssertTrue(app.buttons["paste-native"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["paste-load"].exists)
+        app.buttons["paste-test-fixture"].tap()
+        let first = app.descendants(matching: .any)["paste-preview-1"].firstMatch
+        let second = app.descendants(matching: .any)["paste-preview-2"].firstMatch
+        let third = app.descendants(matching: .any)["paste-preview-3"].firstMatch
+        let fourth = app.descendants(matching: .any)["paste-preview-4"].firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        XCTAssertTrue(first.label.contains("El mapa del viento"))
+        XCTAssertTrue(second.label.contains("Título sin ficha de prueba"))
+        XCTAssertTrue(third.label.contains("La última luz"))
+        XCTAssertTrue(fourth.label.contains("Órbita de papel"))
+        XCTAssertLessThan(first.frame.midY, second.frame.midY)
+        XCTAssertLessThan(second.frame.midY, third.frame.midY)
+        XCTAssertLessThan(third.frame.midY, fourth.frame.midY)
+        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "introducción de prueba")).firstMatch.exists)
+        XCTAssertFalse(app.staticTexts["current-film"].exists)
+        snapshot(app, "13-Pegado-revision-previa")
+        app.buttons["paste-load"].tap()
+        let selected = app.staticTexts["current-film"]
+        XCTAssertTrue(selected.waitForExistence(timeout: 5))
+        XCTAssertEqual(selected.label, "El mapa del viento")
+        XCTAssertTrue(app.buttons["paste-result-count"].label.contains("3 de 4"))
+        snapshot(app, "14-Pegado-fichas-en-orden")
+        let carousel = app.descendants(matching: .any)["disc-carousel"].firstMatch
+        let start = carousel.coordinate(withNormalizedOffset: CGVector(dx: 0.64, dy: 0.55))
+        let end = carousel.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.55))
+        start.press(forDuration: 0.08, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.16)
+        expectation(for: NSPredicate(format: "label == %@", "La última luz"), evaluatedWith: selected)
+        waitForExpectations(timeout: 5)
+        snapshot(app, "15-Pegado-segunda-ficha-confirmada")
+        app.buttons["paste-result-count"].tap()
+        XCTAssertTrue(app.staticTexts["Título sin ficha de prueba (2020)"].waitForExistence(timeout: 5))
+        snapshot(app, "16-Pegado-ficha-no-confirmada")
+    }
     func testSearchByTitleShowsAResult() {
         let app = launch()
         snapshot(app, "01-Buscar")
@@ -93,9 +132,10 @@ final class QueVerTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Catálogo en directo no conectado"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Órbita de papel"].exists)
     }
-    private func launch(useFixtures: Bool = true) -> XCUIApplication {
+    private func launch(useFixtures: Bool = true, includePasteFixture: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["QUEVER_TEST_FIXTURE"] = useFixtures ? "1" : "0"
+        if includePasteFixture { app.launchEnvironment["QUEVER_TEST_PASTE"] = "1" }
         app.launch()
         return app
     }
