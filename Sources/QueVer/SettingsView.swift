@@ -25,7 +25,15 @@ struct SettingsView: View {
             VStack(spacing: 10) {
                 CardPanel {
                     Label("Apariencia", systemImage: "circle.lefthalf.filled").font(.headline)
-                    GlassChoices(values: [("light", "Claro", "sun.max"), ("dark", "Oscuro", "moon")], selection: library.theme) { library.theme = $0 }
+                    HStack {
+                        Text("Modo oscuro").font(.subheadline).foregroundStyle(Color.qvText)
+                            .accessibilityHidden(true)
+                        Spacer()
+                        DayNightSwitch(isOn: Binding(
+                            get: { library.theme == "dark" },
+                            set: { library.theme = $0 ? "dark" : "light" }
+                        ))
+                    }
                 }
                 CardPanel {
                     Label("Búsqueda por descripción", systemImage: "sparkles").font(.headline)
@@ -93,5 +101,69 @@ struct SettingsView: View {
     private func save(_ value: String) {
         do { try library.saveGeminiKey(value); key = ""; library.notify(value.isEmpty ? "Clave eliminada" : "Clave guardada") }
         catch { library.notify("No se pudo guardar la clave") }
+    }
+}
+
+
+private struct DayNightSwitch: View {
+    @Binding var isOn: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @GestureState private var dragOffset: CGFloat = 0
+    private let travel: CGFloat = 24
+
+    var body: some View {
+        Button { isOn.toggle() } label: {
+            track
+                .frame(width: 70, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 7)
+                .updating($dragOffset) { event, offset, _ in
+                    guard abs(event.translation.width) > abs(event.translation.height) else { return }
+                    offset = event.translation.width
+                }
+                .onEnded { event in
+                    let shift = event.translation.width
+                    guard abs(shift) > abs(event.translation.height), abs(shift) >= travel / 2 else { return }
+                    isOn = shift > 0
+                }
+        )
+        .accessibilityRepresentation {
+            Toggle("Modo oscuro", isOn: $isOn).toggleStyle(.switch)
+                .accessibilityIdentifier("theme-switch")
+        }
+    }
+
+    private var track: some View {
+        let x = min(travel, max(0, (isOn ? travel : 0) + dragOffset))
+        return ZStack(alignment: .leading) {
+            Capsule().fill(LinearGradient(
+                colors: isOn ? [Color(red: 0.12, green: 0.19, blue: 0.28), Color(red: 0.035, green: 0.065, blue: 0.12)]
+                             : [Color(red: 0.45, green: 0.72, blue: 0.90), Color(red: 0.79, green: 0.91, blue: 0.98)],
+                startPoint: .top, endPoint: .bottom
+            )).overlay { Capsule().strokeBorder(.white.opacity(0.18), lineWidth: 1) }
+            Image(systemName: isOn ? "sparkles" : "cloud.fill")
+                .font(.system(size: isOn ? 13 : 14, weight: .medium))
+                .foregroundStyle(.white.opacity(0.92))
+                .offset(x: isOn ? 9 : 38)
+            ZStack {
+                Circle().fill(RadialGradient(
+                    colors: isOn ? [.white, Color(red: 0.78, green: 0.83, blue: 0.89)]
+                                 : [Color(red: 1, green: 0.95, blue: 0.68), Color(red: 1, green: 0.72, blue: 0.22)],
+                    center: .topLeading, startRadius: 0, endRadius: 27
+                ))
+                Image(systemName: isOn ? "moon.fill" : "sun.max.fill")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(isOn ? Color(red: 0.13, green: 0.22, blue: 0.34) : Color(red: 0.42, green: 0.25, blue: 0))
+            }
+            .frame(width: 30, height: 30)
+            .shadow(color: (isOn ? Color.blue : Color.yellow).opacity(0.38), radius: 5, x: 0, y: 1)
+            .offset(x: 3 + x)
+        }
+        .frame(width: 60, height: 36)
+        .animation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.77), value: isOn)
+        .accessibilityHidden(true)
     }
 }
