@@ -100,6 +100,65 @@ struct GlassChoices<T: Equatable>: View {
     }
 }
 
+struct MediaKindSlider: View {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @GestureState private var dragX: CGFloat? = nil
+    let selection: String
+    let choose: (String) -> Void
+
+    var body: some View {
+        GeometryReader { geometry in
+            let width = max(1, geometry.size.width)
+            let half = width / 2
+            let center = dragX.map { min(max($0, half / 2), width - half / 2) }
+                ?? (selection == "show" ? width - half / 2 : half / 2)
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.qvInset)
+                    .overlay { Capsule().strokeBorder(Color.qvLine, lineWidth: 1) }
+                Capsule()
+                    .fill(Color.glassTint(scheme, selected: true))
+                    .frame(width: max(1, half - 6), height: 40)
+                    .overlay { Capsule().strokeBorder(Color.gold.opacity(0.36), lineWidth: 1) }
+                    .offset(x: center - half / 2 + 3)
+                    .allowsHitTesting(false).accessibilityHidden(true)
+                HStack(spacing: 0) {
+                    segment("Películas", icon: "film", value: "movie")
+                    segment("Series", icon: "tv", value: "show")
+                }
+            }
+            .contentShape(Capsule())
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 10, coordinateSpace: .local)
+                    .updating($dragX) { event, state, _ in
+                        if abs(event.translation.width) > abs(event.translation.height) { state = event.location.x }
+                    }
+                    .onEnded { event in
+                        guard abs(event.translation.width) > abs(event.translation.height) else { return }
+                        choose(event.location.x < half ? "movie" : "show")
+                    }
+            )
+            .animation(reduceMotion || dragX != nil ? nil : .spring(response: 0.30, dampingFraction: 0.83), value: center)
+        }
+        .frame(height: 48)
+        .accessibilityIdentifier("media-kind-slider")
+    }
+
+    private func segment(_ name: String, icon: String, value: String) -> some View {
+        Button { choose(value) } label: {
+            Label(name, systemImage: icon)
+                .font(.caption.weight(selection == value ? .bold : .semibold))
+                .foregroundStyle(Color.controlInk(scheme, selected: selection == value))
+                .lineLimit(1).minimumScaleFactor(0.75)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(name)
+        .accessibilityAddTraits(selection == value ? .isSelected : [])
+    }
+}
+
 enum PlatformMark {
     static func assetName(for id: String) -> String? {
         switch id {

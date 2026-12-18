@@ -254,7 +254,7 @@ import UniformTypeIdentifiers
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
             CardPanel {
-                GlassChoices(values: [("movie", "Películas", "film"), ("show", "Series", "tv")], selection: library.topKind) {
+                MediaKindSlider(selection: library.topKind) {
                     library.setTop(kind: $0)
                 }
                 PlatformGrid(choices: Service.es, selection: chosen.id) { library.setTop(service: $0) }

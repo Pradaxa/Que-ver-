@@ -61,6 +61,33 @@ final class QueVerTests: XCTestCase {
         waitForExpectations(timeout: 5)
         snapshot(app, "12-Reverse-hold-settled")
     }
+    func testMediaKindSliderAcceptsDragAndTapWithoutMovingCarousel() {
+        let app = launch()
+        app.buttons["tab-top"].tap()
+        let films = app.buttons["Películas"]
+        let series = app.buttons["Series"]
+        let title = app.staticTexts["current-film"]
+        XCTAssertTrue(films.waitForExistence(timeout: 5))
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertEqual(title.label, "Órbita de papel")
+        let start = films.coordinate(withNormalizedOffset: CGVector(dx: 0.57, dy: 0.5))
+        let end = series.coordinate(withNormalizedOffset: CGVector(dx: 0.52, dy: 0.5))
+        start.press(forDuration: 0.06, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.15)
+        expectation(for: NSPredicate(format: "label == %@", "El mapa del viento"), evaluatedWith: title)
+        waitForExpectations(timeout: 5)
+        snapshot(app, "18-Top10-series-deslizar")
+        films.tap()
+        expectation(for: NSPredicate(format: "label == %@", "Órbita de papel"), evaluatedWith: title)
+        waitForExpectations(timeout: 5)
+        let carousel = app.descendants(matching: .any)["disc-carousel"].firstMatch
+        let right = carousel.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.55))
+        let left = carousel.coordinate(withNormalizedOffset: CGVector(dx: 0.32, dy: 0.55))
+        right.press(forDuration: 0.08, thenDragTo: left, withVelocity: .slow, thenHoldForDuration: 0.16)
+        expectation(for: NSPredicate(format: "label == %@", "La última luz"), evaluatedWith: title)
+        waitForExpectations(timeout: 5)
+        XCTAssertTrue(films.isSelected)
+        XCTAssertFalse(series.isSelected)
+    }
     func testPastedResponseReviewsBeforeLoadingAndKeepsOrder() {
         let app = launch(includePasteFixture: true)
         app.buttons["Por descripción"].tap()
