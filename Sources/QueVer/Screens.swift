@@ -175,7 +175,7 @@ import UniformTypeIdentifiers
             if let extractedCount {
                 return "Títulos detectados: \(extractedCount). Sin conexión al catálogo no se pueden mostrar sus fichas."
             }
-            return "El catálogo real depende de una fuente autorizada. Tus listas locales sí pueden abrirse."
+            return "Revisa la conexión y prueba otra vez. Tus listas locales sí pueden abrirse."
         }
         if didSearch { return "Prueba otra palabra o revisa el título." }
         if mode == "ai" { return library.hasGeminiKey ? "Describe lo que quieres encontrar o pega una respuesta de Gemini." : "Añade tu clave en Ajustes o pega una respuesta de Gemini." }
@@ -265,7 +265,7 @@ import UniformTypeIdentifiers
             } else if !results.isEmpty {
                 DiscCarousel(films: results, ranked: true, open: open)
             } else {
-                InfoBox(icon: "trophy", title: issue ?? "Top 10", message: issue == nil ? "Sin datos para esta plataforma" : "Top 10 necesita una fuente autorizada.")
+                InfoBox(icon: "trophy", title: issue ?? "Top 10", message: issue == nil ? "Sin datos para esta plataforma" : "Revisa la conexión y prueba otra vez.")
                 Spacer(minLength: 0)
             }
         }

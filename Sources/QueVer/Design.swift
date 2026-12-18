@@ -175,43 +175,50 @@ enum PlatformMark {
         }
     }
 
-    static func summaryWidth(for id: String) -> CGFloat {
+    /// Icono oficial de la app de cada plataforma (App Store de España).
+    static func iconURL(for id: String) -> URL? {
         switch id {
-        case "sst": 57
-        case "prv": 48
-        case "dnp", "fil", "fip": 39
-        case "mxx", "mp9": 31
-        default: 23
+        case "nfx", "nfa": URL(string: "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/e0/ae/ba/e0aebafc-ce8d-c03a-24e2-4170b869db28/AppIcon-0-0-1x_U007epad-0-1-0-sRGB-0-85-220.png/512x512bb.jpg")
+        case "mxx": URL(string: "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/9f/06/36/9f0636f9-2a00-d362-c93b-7bd6429f32d5/AppIcon-0-0-1x_U007epad-0-1-85-220.png/512x512bb.jpg")
+        case "dnp": URL(string: "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/0f/82/9c/0f829cae-8083-b346-c954-33ccde053237/AppIcon-0-0-1x_U007emarketing-0-8-0-0-0-85-220.png/512x512bb.jpg")
+        case "sst": URL(string: "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/05/df/eb/05dfeb55-3815-254d-8d48-281250fa3b83/AppIcon-0-0-1x_U007epad-0-1-0-85-220.png/512x512bb.jpg")
+        case "prv": URL(string: "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/eb/cc/ce/ebccce0a-aa03-fe29-16e2-49c709f12266/AppIcon-0-0-1x_U007epad-0-1-0-0-85-220.png/512x512bb.jpg")
+        case "mp9": URL(string: "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/57/74/8e/57748ef0-0013-202b-7dbe-7c4a192751b3/AppIcon-0-0-1x_U007emarketing-0-11-0-85-220.png/512x512bb.jpg")
+        case "fil", "fip": URL(string: "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/e7/b9/95/e7b995b2-bf3f-d8e9-0c16-10ac32592f75/AppIcon-0-0-1x_U007emarketing-0-8-0-0-85-220.png/512x512bb.jpg")
+        default: nil
         }
-    }
-
-    static func plate(for id: String) -> Color {
-        switch id {
-        case "nfx", "prv": Color(red: 0.03, green: 0.04, blue: 0.05)
-        case "fil", "fip": .clear
-        default: Color(red: 0.97, green: 0.98, blue: 0.99)
-        }
-    }
-
-    static func image(for id: String) -> UIImage? {
-        guard let asset = assetName(for: id) else { return nil }
-        return UIImage(named: asset)
     }
 }
 
-private struct PlatformMarkImage: View {
-    let artwork: UIImage
+/// Icono de la app de cada plataforma, cuadrado y redondeado como en iPhone.
+struct PlatformMarkImage: View {
     let id: String
-    let width: CGFloat
-    let height: CGFloat
-    var inset: CGFloat = 3
+    var side: CGFloat
     var body: some View {
-        // Keep the brand colors and the padding/background of the supplied artwork.
-        Image(uiImage: artwork).renderingMode(.original).resizable().scaledToFit()
-            .padding(.horizontal, inset).padding(.vertical, min(2, inset))
-            .frame(width: width, height: height)
-            .background(PlatformMark.plate(for: id), in: .rect(cornerRadius: 4))
-            .accessibilityHidden(true)
+        Group {
+            if let url = PlatformMark.iconURL(for: id) {
+                AsyncImage(url: url) { state in
+                    if let image = state.image {
+                        image.resizable().scaledToFill()
+                    } else if let asset = PlatformMark.assetName(for: id), let fallback = UIImage(named: asset) {
+                        Image(uiImage: fallback).renderingMode(.original).resizable().scaledToFit()
+                            .padding(side * 0.12).background(Color.black.opacity(0.55))
+                    } else {
+                        Color.black.opacity(0.55)
+                    }
+                }
+            } else {
+                Color.black.opacity(0.55)
+            }
+        }
+        .frame(width: side, height: side)
+        .clipShape(.rect(cornerRadius: side * 0.24))
+        .overlay {
+            RoundedRectangle(cornerRadius: side * 0.24)
+                .strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5)
+                .allowsHitTesting(false)
+        }
+        .accessibilityHidden(true)
     }
 }
 
@@ -219,19 +226,11 @@ private struct PlatformChoice: View {
     @Environment(\.colorScheme) private var scheme
     let platform: Service
     let selected: Bool
-    let artwork: UIImage
     let choose: () -> Void
-    private var chipMarkWidth: CGFloat {
-        switch platform.id {
-        case "nfx": 13
-        case "sst", "prv": 18
-        default: 16
-        }
-    }
     var body: some View {
         Button(action: choose) {
             HStack(spacing: 3) {
-                PlatformMarkImage(artwork: artwork, id: platform.id, width: chipMarkWidth, height: 14, inset: 1.5)
+                PlatformMarkImage(id: platform.id, side: 24)
                 Text(platform.name).font(.caption2.weight(selected ? .bold : .semibold))
                     .lineLimit(2).minimumScaleFactor(0.82)
                     .multilineTextAlignment(.leading).layoutPriority(1)
@@ -256,8 +255,8 @@ struct PlatformGrid: View {
         GlassEffectContainer(spacing: 5) {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 4), spacing: 5) {
                 ForEach(choices) { p in
-                    if let artwork = PlatformMark.image(for: p.id) {
-                        PlatformChoice(platform: p, selected: selection == p.id, artwork: artwork) { choose(p.id) }
+                    if PlatformMark.iconURL(for: p.id) != nil {
+                        PlatformChoice(platform: p, selected: selection == p.id) { choose(p.id) }
                             .accessibilityIdentifier("platform-option-\(p.id)")
                     } else {
                         Option(name: p.name, isOn: selection == p.id, compact: true) { choose(p.id) }
@@ -315,15 +314,15 @@ struct SynopsisServices: View {
     private var row: some View {
         HStack(spacing: 7) {
             ForEach(offers) { offer in
-                if let artwork = PlatformMark.image(for: offer.id) {
+                if PlatformMark.iconURL(for: offer.id) != nil {
                     ZStack {
-                        PlatformMarkImage(artwork: artwork, id: offer.id, width: PlatformMark.summaryWidth(for: offer.id), height: 23)
+                        PlatformMarkImage(id: offer.id, side: 28)
                     }.accessibilityElement(children: .ignore).accessibilityLabel(offer.name)
                         .accessibilityIdentifier("platform-summary-\(offer.id)")
                 } else {
                     Text(offer.name).font(.caption2.weight(.semibold)).foregroundStyle(Color.qvText)
                         .lineLimit(1).padding(.horizontal, 7)
-                        .frame(height: 23)
+                        .frame(height: 28)
                         .background(Color.qvInset, in: .capsule)
                 }
             }

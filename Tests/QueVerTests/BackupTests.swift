@@ -88,4 +88,25 @@ final class BackupTests: XCTestCase {
         XCTAssertFalse(library.withLola(series))
         XCTAssertTrue(library.pendingSeasons(series).isEmpty)
     }
+
+    func testJustWatchMappingBuildsPosterAndCanonicalOffers() throws {
+        let json = #"""
+        {"id":"tm305113","objectType":"MOVIE",
+         "content":{"title":"Dune","posterUrl":"/poster/357103082/{profile}/dune-2021.{format}",
+                    "originalReleaseYear":2021,"genres":[{"translation":"Ciencia ficción"}],
+                    "credits":[{"role":"DIRECTOR","name":"Denis Villeneuve"}],
+                    "scoring":{"imdbScore":8.0}},
+         "offers":[{"monetizationType":"FLATRATE","package":{"shortName":"nfa","clearName":"Netflix"}},
+                   {"monetizationType":"RENT","package":{"shortName":"prv","clearName":"Amazon Prime Video"}},
+                   {"monetizationType":"FLATRATE","package":{"shortName":"xyz","clearName":"Otra"}}]}
+        """#
+        let node = try JSONDecoder().decode(JustWatchCatalog.Node.self, from: Data(json.utf8))
+        let film = JustWatchCatalog.film(node)
+        XCTAssertEqual(film.title, "Dune")
+        XCTAssertEqual(film.posterBig, "https://images.justwatch.com/poster/357103082/s592/dune-2021.webp")
+        XCTAssertEqual(Film.trustedMedia(film.posterBig)?.host, "images.justwatch.com")
+        XCTAssertEqual(film.services.map(\.id), ["nfx"])
+        XCTAssertEqual(film.imdb, 8.0)
+        XCTAssertEqual(JustWatchCatalog.aliases(for: "fil"), ["fil", "fip"])
+    }
 }

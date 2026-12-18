@@ -252,12 +252,23 @@ final class QueVerTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["current-film"].waitForExistence(timeout: 5))
         snapshot(app, "17-Top10-logos-claro")
     }
-    func testDevicePathNeverShowsSyntheticTitles() {
+    func testRealCatalogShowsRealTitlesWithPosters() {
         let app = launch(useFixtures: false)
         XCTAssertFalse(app.staticTexts["Simulación"].exists)
         app.buttons["tab-top"].tap()
-        XCTAssertTrue(app.staticTexts["Catálogo en directo no conectado"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.staticTexts["Órbita de papel"].exists)
+        // Catálogo real JustWatch: título real en el carrusel, nunca el inventado.
+        let title = app.staticTexts["current-film"]
+        XCTAssertTrue(title.waitForExistence(timeout: 25), "Top 10 real no cargó")
+        XCTAssertNotEqual(title.label, "Órbita de papel")
+        snapshot(app, "30-Top10-real-justwatch")
+        // Búsqueda real con carátula.
+        app.buttons["tab-find"].tap()
+        let input = app.textFields["search-field"]
+        XCTAssertTrue(input.waitForExistence(timeout: 5))
+        input.tap(); input.typeText("Dune\n")
+        XCTAssertTrue(title.waitForExistence(timeout: 25), "Búsqueda real no cargó")
+        XCTAssertTrue(title.label.localizedStandardContains("Dune"), title.label)
+        snapshot(app, "31-Buscar-dune-real")
     }
     private func returnToFirst(title: XCUIElement, from left: XCUICoordinate, to right: XCUICoordinate,
                                file: StaticString = #filePath, line: UInt = #line) {

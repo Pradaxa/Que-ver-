@@ -169,12 +169,7 @@ protocol FilmCatalog {
     func detail(_ film: Film) async throws -> Film
 }
 struct CatalogUnavailable: LocalizedError {
-    var errorDescription: String? { "Catálogo en directo no conectado" }
-}
-struct WaitingForCatalog: FilmCatalog {
-    func search(_ text: String) async throws -> [Film] { throw CatalogUnavailable() }
-    func top(_ service: Service, kind: String) async throws -> [Film] { throw CatalogUnavailable() }
-    func detail(_ film: Film) async throws -> Film { film }
+    var errorDescription: String? { "Sin conexión con el catálogo" }
 }
 
 #if targetEnvironment(simulator)
@@ -227,7 +222,7 @@ struct DemoCatalog: FilmCatalog {
             lists = Lists(vistas: [a.id: a, b.id: b], pendTemps: [s.id: s]); return
         }
         #endif
-        isDemo = false; catalog = WaitingForCatalog()
+        isDemo = false; catalog = JustWatchCatalog()
         if let data = try? Data(contentsOf: file), let record = try? JSONDecoder().decode(CopyEnvelope.self, from: data) {
             lists = record.data.lists; preferences = record.data.preferences ?? Preferences()
         }

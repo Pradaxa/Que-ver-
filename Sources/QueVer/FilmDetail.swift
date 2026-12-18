@@ -197,11 +197,8 @@ private struct DetailProvider: View {
     let offer: Offer
     var body: some View {
         HStack(spacing: 5) {
-            if let artwork = PlatformMark.image(for: offer.id) {
-                Image(uiImage: artwork).renderingMode(.original).resizable().scaledToFit()
-                    .padding(2).frame(width: 21, height: 16)
-                    .background(PlatformMark.plate(for: offer.id), in: .rect(cornerRadius: 3))
-                    .accessibilityHidden(true)
+            if PlatformMark.iconURL(for: offer.id) != nil {
+PlatformMarkImage(id: offer.id, side: 22)
             }
             Text(offer.name).font(.caption.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
         }
