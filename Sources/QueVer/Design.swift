@@ -28,10 +28,10 @@ extension Color {
 struct Horizon: View {
     @Environment(\.colorScheme) private var scheme
     var body: some View {
+        // Azul oscuro a amarillo oscuro, directo y sin verde en el medio.
         LinearGradient(stops: [
-            .init(color: scheme == .dark ? Color(red: 0.04, green: 0.10, blue: 0.28) : Color(red: 0.89, green: 0.94, blue: 0.96), location: 0),
-            .init(color: scheme == .dark ? Color(red: 0.15, green: 0.10, blue: 0.24) : Color(red: 0.91, green: 0.95, blue: 0.97), location: 0.51),
-            .init(color: scheme == .dark ? Color(red: 0.35, green: 0.22, blue: 0.035) : Color(red: 0.91, green: 0.95, blue: 0.97), location: 1)
+            .init(color: scheme == .dark ? Color(red: 7 / 255, green: 24 / 255, blue: 54 / 255) : Color(red: 0.82, green: 0.89, blue: 0.98), location: 0),
+            .init(color: scheme == .dark ? Color(red: 74 / 255, green: 52 / 255, blue: 8 / 255) : Color(red: 0.98, green: 0.92, blue: 0.72), location: 1)
         ], startPoint: .leading, endPoint: .trailing)
         .ignoresSafeArea()
     }

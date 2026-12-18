@@ -52,7 +52,8 @@ struct DiscCarousel: View {
     let open: (Film) -> Void
     @State private var scrollID: String?
     @State private var presentation: Double = 0
-    @State private var lastSettledID: String?
+    @State private var lastInfoIndex: Int?
+    @State private var scrollIsIdle = true
     @State private var hapticTick = 0
     @ScaledMetric(relativeTo: .headline) private var titleBand: CGFloat = 43
     @ScaledMetric(relativeTo: .caption) private var metaBand: CGFloat = 34
@@ -85,7 +86,7 @@ struct DiscCarousel: View {
                     contents(width: width, posterWidth: posterWidth)
                 }
             }
-            .sensoryFeedback(.selection, trigger: hapticTick)
+            .sensoryFeedback(.impact(weight: .heavy, intensity: 1), trigger: hapticTick)
         }
     }
 
@@ -124,15 +125,16 @@ struct DiscCarousel: View {
         } action: { _, value in
             let visible = min(Double(films.count - 1) + 0.25, max(-0.25, value))
             presentation = visible
+            // La info de abajo cambia al redondear a la portada siguiente:
+            // la vibración salta en ese mismo instante, no al pararse el scroll.
+            let infoIndex = min(max(0, Int(visible.rounded())), films.count - 1)
+            if !scrollIsIdle, let lastInfoIndex, lastInfoIndex != infoIndex {
+                hapticTick &+= 1
+            }
+            lastInfoIndex = infoIndex
         }
-        .onScrollPhaseChange { _, phase, context in
-            guard phase == .idle, !films.isEmpty else { return }
-            let geometry = context.geometry
-            let position = (geometry.contentOffset.x + geometry.contentInsets.leading) / slot
-            let settled = min(max(0, Int(position.rounded())), films.count - 1)
-            let id = films[settled].id
-            if let lastSettledID, lastSettledID != id { hapticTick &+= 1 }
-            lastSettledID = id
+        .onScrollPhaseChange { _, phase, _ in
+            scrollIsIdle = phase == .idle
         }
         .frame(width: width, height: height)
         .overlay {
@@ -157,7 +159,7 @@ struct DiscCarousel: View {
             let retained = active.flatMap { now.firstIndex(of: $0) } ?? 0
             let id = now.indices.contains(retained) ? now[retained] : nil
             scrollID = id
-            lastSettledID = id
+            lastInfoIndex = retained
             presentation = Double(retained)
         }
     }

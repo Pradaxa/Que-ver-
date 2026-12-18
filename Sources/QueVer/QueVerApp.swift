@@ -45,11 +45,15 @@ struct RootScreen: View {
         }
     }
     private func page<Page: View>(@ViewBuilder _ content: () -> Page) -> some View {
-        VStack(spacing: 7) {
-            brand
-            content().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        // El fondo va dentro de cada pestaña: el TabView nativo tapa el de la raíz.
+        ZStack {
+            Horizon()
+            VStack(spacing: 7) {
+                brand
+                content().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            }
+            .padding(.horizontal, 11).padding(.bottom, 8)
         }
-        .padding(.horizontal, 11).padding(.bottom, 8)
         .overlay(alignment: .bottom) {
             if let notice = library.notice {
                 Text(notice).font(.subheadline.weight(.semibold)).multilineTextAlignment(.center)
