@@ -1,7 +1,7 @@
 import Foundation
 
-/// Catálogo real de JustWatch España a través del proxy propio de la web
-/// (que-ver.pages.dev/api/jw), igual que la webapp. Sin claves en el código.
+/// Catálogo real de JustWatch España: GraphQL directo y, si falla, el proxy
+/// propio de la web (que-ver.pages.dev/api/jw). Sin claves en el código.
 /// De aquí salen carátulas, plataformas, nota IMDb, reparto y sinopsis.
 struct JustWatchCatalog: FilmCatalog {
     private static let base = "https://que-ver.pages.dev"
@@ -101,14 +101,21 @@ struct JustWatchCatalog: FilmCatalog {
 
     private func call(query: String, variables: [String: Any]) async throws -> DataBox {
         var last: Error = CatalogUnavailable()
+        // Directo primero; el proxy propio de la web como respaldo.
+        let endpoints = ["https://apis.justwatch.com/graphql", Self.base + "/api/jw"]
         for attempt in 0..<4 {
             do {
-                var request = URLRequest(url: URL(string: Self.base + "/api/jw")!)
+                let endpoint = endpoints[min(attempt, endpoints.count - 1)]
+                var request = URLRequest(url: URL(string: endpoint)!)
                 request.httpMethod = "POST"; request.timeoutInterval = 20
                 request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-                request.setValue(Self.base, forHTTPHeaderField: "Origin")
-                request.setValue(Self.base + "/", forHTTPHeaderField: "Referer")
-                // El proxy propio solo acepta peticiones tipo navegador, como la web.
+                if endpoint.hasPrefix(Self.base) {
+                    request.setValue(Self.base, forHTTPHeaderField: "Origin")
+                    request.setValue(Self.base + "/", forHTTPHeaderField: "Referer")
+                } else {
+                    request.setValue("https://www.justwatch.com", forHTTPHeaderField: "Origin")
+                    request.setValue("https://www.justwatch.com/", forHTTPHeaderField: "Referer")
+                }
                 request.setValue("Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 Version/26.0 Mobile/15E148 Safari/604.1",
                                  forHTTPHeaderField: "User-Agent")
                 request.httpBody = try JSONSerialization.data(withJSONObject: ["query": query, "variables": variables])
