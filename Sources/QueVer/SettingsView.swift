@@ -118,22 +118,26 @@ private struct DayNightSwitch: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 7)
+        .highPriorityGesture(
+            DragGesture(minimumDistance: 0)
                 .updating($dragOffset) { event, offset, _ in
                     guard abs(event.translation.width) > abs(event.translation.height) else { return }
                     offset = event.translation.width
                 }
                 .onEnded { event in
                     let shift = event.translation.width
-                    guard abs(shift) > abs(event.translation.height), abs(shift) >= travel / 2 else { return }
-                    isOn = shift > 0
+                    let vertical = abs(event.translation.height)
+                    if abs(shift) < 7 && vertical < 7 {
+                        isOn.toggle()
+                    } else if abs(shift) > vertical && abs(shift) >= travel / 2 {
+                        isOn = shift > 0
+                    }
                 }
         )
-        .accessibilityRepresentation {
-            Toggle("Modo oscuro", isOn: $isOn).toggleStyle(.switch)
-                .accessibilityIdentifier("theme-switch")
-        }
+        .accessibilityLabel("Modo oscuro")
+        .accessibilityValue(isOn ? "Activado" : "Desactivado")
+        .accessibilityAddTraits(.isToggle)
+        .accessibilityIdentifier("theme-switch")
     }
 
     private var track: some View {

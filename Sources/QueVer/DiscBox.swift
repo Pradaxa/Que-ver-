@@ -61,16 +61,32 @@ struct DiscBox: View {
     private var maskWidth: CGFloat { 2 * (abs(shift) + width + depth) }
     private var maskHeight: CGFloat { height + 40 }
     private var contour: Path {
-        let corners = [-width / 2, width / 2].flatMap { x in
-            [-height / 2, height / 2].flatMap { y in
-                [-depth / 2, depth / 2].map { z in
-                    let p = rotate(Point3(x: x, y: y, z: z)) * size + Point3(x: shift, y: 0, z: 0)
-                    let perspective = 1 - p.z / lens
-                    return CGPoint(x: maskWidth / 2 + p.x / perspective, y: maskHeight / 2 + p.y / perspective)
+        let halfWidth: CGFloat = width * 0.5
+        let halfHeight: CGFloat = height * 0.5
+        let halfDepth: CGFloat = depth * 0.5
+        let midX: CGFloat = maskWidth * 0.5
+        let midY: CGFloat = maskHeight * 0.5
+        let shiftVector = Point3(x: shift, y: 0, z: 0)
+        let factor = size
+        var points: [CGPoint] = []
+        for x in [-halfWidth, halfWidth] {
+            for y in [-halfHeight, halfHeight] {
+                for z in [-halfDepth, halfDepth] {
+                    let vertex = Point3(x: x, y: y, z: z)
+                    let rotated: Point3 = rotate(vertex)
+                    let zoomed: Point3 = rotated * factor
+                    let p: Point3 = zoomed + shiftVector
+                    let perspective: CGFloat = 1 - p.z / lens
+                    let screenX: CGFloat = midX + p.x / perspective
+                    let screenY: CGFloat = midY + p.y / perspective
+                    points.append(CGPoint(x: screenX, y: screenY))
                 }
             }
         }
-        let points = corners.sorted { $0.x == $1.x ? $0.y < $1.y : $0.x < $1.x }
+        points.sort { a, b in
+            if a.x == b.x { return a.y < b.y }
+            return a.x < b.x
+        }
         func halfHull(_ ordered: [CGPoint]) -> [CGPoint] {
             var chain: [CGPoint] = []
             for p in ordered {

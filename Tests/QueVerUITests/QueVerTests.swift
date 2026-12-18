@@ -12,7 +12,7 @@ final class QueVerTests: XCTestCase {
         let platformNames = [("nfx", "Netflix"), ("mxx", "HBO Max"), ("dnp", "Disney+"), ("sst", "SkyShowtime"),
                              ("prv", "Prime Video"), ("mp9", "Movistar+"), ("fil", "Filmin")]
         for (id, name) in platformNames {
-            let chip = app.buttons["platform-option-\(id)"]
+            let chip = app.buttons["platform-option-\(id)"].firstMatch
             XCTAssertTrue(chip.exists, name)
             XCTAssertEqual(chip.label, name)
         }
@@ -26,7 +26,9 @@ final class QueVerTests: XCTestCase {
         let carousel = app.descendants(matching: .any)["disc-carousel"].firstMatch
         XCTAssertTrue(carousel.exists)
         XCTAssertFalse(app.staticTexts["top-platform"].exists)
-        XCTAssertGreaterThan(carousel.frame.minY, app.buttons["platform-option-nfx"].frame.maxY)
+        let selectedChip = app.buttons.matching(NSPredicate(format: "identifier == %@ AND selected == YES", "platform-option-nfx")).firstMatch
+        XCTAssertTrue(selectedChip.exists)
+        XCTAssertGreaterThan(carousel.frame.minY, selectedChip.frame.maxY)
         XCTAssertLessThan(carousel.frame.maxY, app.buttons["open-film"].frame.minY)
         let right = carousel.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.55))
         let left = carousel.coordinate(withNormalizedOffset: CGVector(dx: 0.32, dy: 0.55))
@@ -161,24 +163,24 @@ final class QueVerTests: XCTestCase {
         app.buttons["tab-settings"].tap()
         XCTAssertTrue(app.buttons["Exportar"].exists)
         XCTAssertTrue(app.buttons["Importar"].exists)
-        let theme = app.switches["theme-switch"]
+        let theme = app.descendants(matching: .any)["theme-switch"].firstMatch
         XCTAssertTrue(theme.waitForExistence(timeout: 5))
-        XCTAssertEqual(theme.value as? String, "1")
+        XCTAssertTrue(["Activado", "1"].contains(theme.value as? String ?? ""))
         snapshot(app, "07-Ajustes")
         let on = theme.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.5))
         let off = theme.coordinate(withNormalizedOffset: CGVector(dx: 0.23, dy: 0.5))
         on.press(forDuration: 0.08, thenDragTo: off, withVelocity: .slow, thenHoldForDuration: 0.14)
-        expectation(for: NSPredicate(format: "value == %@", "0"), evaluatedWith: theme)
+        expectation(for: NSPredicate(format: "value == %@ OR value == %@", "Desactivado", "0"), evaluatedWith: theme)
         waitForExpectations(timeout: 5)
         let appearanceSettled = expectation(description: "The color scheme transition has ended")
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { appearanceSettled.fulfill() }
         wait(for: [appearanceSettled], timeout: 2)
         snapshot(app, "08-Ajustes-claro")
         theme.tap()
-        expectation(for: NSPredicate(format: "value == %@", "1"), evaluatedWith: theme)
+        expectation(for: NSPredicate(format: "value == %@ OR value == %@", "Activado", "1"), evaluatedWith: theme)
         waitForExpectations(timeout: 5)
         theme.tap()
-        expectation(for: NSPredicate(format: "value == %@", "0"), evaluatedWith: theme)
+        expectation(for: NSPredicate(format: "value == %@ OR value == %@", "Desactivado", "0"), evaluatedWith: theme)
         waitForExpectations(timeout: 5)
         app.buttons["tab-top"].tap()
         XCTAssertTrue(app.staticTexts["current-film"].waitForExistence(timeout: 5))
