@@ -15,6 +15,7 @@ struct BackupFile: FileDocument {
 struct SettingsView: View {
     @EnvironmentObject private var library: Library
     @State private var key = ""
+    @FocusState private var editingKey: Bool
     @State private var exporting = false
     @State private var importing = false
     @State private var askImport = false
@@ -39,9 +40,14 @@ struct SettingsView: View {
                     Label("Búsqueda por descripción", systemImage: "sparkles").font(.headline)
                     Text(library.hasGeminiKey ? "Clave de Gemini guardada en este iPhone." : "Sin clave de Gemini.")
                         .font(.subheadline).foregroundStyle(Color.qvQuiet)
-                    SecureField("Clave de Gemini", text: $key, prompt: Text("Clave de Gemini").foregroundColor(.qvQuiet)).textContentType(.password).font(.subheadline)
+                    SecureField("Clave de Gemini", text: $key,
+                                prompt: Text(library.hasGeminiKey ? "••••••••••••" : "Clave de Gemini").foregroundColor(.qvQuiet))
+                        .textContentType(.password).font(.subheadline)
                         .autocorrectionDisabled().textInputAutocapitalization(.never).padding(12)
                         .frame(minHeight: 44).background(Color.qvInset, in: .rect(cornerRadius: 10))
+                        .accessibilityHint(library.hasGeminiKey ? "Clave guardada y oculta. Escribe para sustituirla." : "Escribe una clave para guardarla.")
+                        .focused($editingKey)
+                        .accessibilityIdentifier("gemini-key-field")
                     HStack {
                         MainAction(title: "Guardar", systemImage: "lock") { save(key) }
                             .disabled(key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -99,7 +105,12 @@ struct SettingsView: View {
         } message: { Text("Este iPhone conservará las listas de la copia en lugar de las actuales.") }
     }
     private func save(_ value: String) {
-        do { try library.saveGeminiKey(value); key = ""; library.notify(value.isEmpty ? "Clave eliminada" : "Clave guardada") }
+        do {
+            try library.saveGeminiKey(value)
+            key = ""
+            editingKey = false
+            library.notify(value.isEmpty ? "Clave eliminada" : "Clave guardada")
+        }
         catch { library.notify("No se pudo guardar la clave") }
     }
 }

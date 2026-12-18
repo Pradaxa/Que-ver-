@@ -109,4 +109,13 @@ final class BackupTests: XCTestCase {
         XCTAssertEqual(film.imdb, 8.0)
         XCTAssertEqual(JustWatchCatalog.aliases(for: "fil"), ["fil", "fip"])
     }
+    func testDiscProjectionDampensNearSettledPositions() {
+        XCTAssertEqual(DiscDragPhysics.slot, 124)
+        XCTAssertEqual(DiscDragPhysics.visualPosition(0), 0, accuracy: 0.0001)
+        XCTAssertEqual(DiscDragPhysics.visualPosition(0.5), 0.5, accuracy: 0.0001)
+        XCTAssertEqual(DiscDragPhysics.visualPosition(1), 1, accuracy: 0.0001)
+        XCTAssertLessThan(DiscDragPhysics.visualPosition(0.2), 0.2)
+        XCTAssertEqual(DiscDragPhysics.visualPosition(-0.2), -DiscDragPhysics.visualPosition(0.2), accuracy: 0.0001)
+    }
+
 }

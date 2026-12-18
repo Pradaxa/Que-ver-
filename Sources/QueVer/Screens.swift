@@ -18,6 +18,7 @@ import UniformTypeIdentifiers
     @State private var showUnresolved = false
     @State private var extractedCount: Int?
     @State private var searchTask: Task<Void, Never>?
+    @State private var progressText = "Buscando…"
     @FocusState private var focus: Bool
 
     var body: some View {
@@ -49,7 +50,7 @@ import UniformTypeIdentifiers
                 }
             }
             if pending {
-                ProgressView("Buscando…").tint(Color.gold).frame(maxWidth: .infinity).padding()
+                ProgressView(progressText).tint(Color.gold).frame(maxWidth: .infinity).padding()
                 Spacer(minLength: 0)
             } else if !entries.isEmpty {
                 if let extractedCount {
@@ -186,20 +187,20 @@ import UniformTypeIdentifiers
         focus = false; mode = value; query = ""; clearResults()
     }
     private func clearResults() {
-        searchTask?.cancel(); pending = false; didSearch = false; entries = []; errorText = nil; extractedCount = nil; pastedUnresolved = []
+        searchTask?.cancel(); pending = false; didSearch = false; entries = []; errorText = nil; extractedCount = nil; pastedUnresolved = []; progressText = "Buscando…"
     }
     private func submit() {
         let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard text.count >= 2 else { return }
         if mode == "title" { scheduleSearch(text, debounce: false) }
-        else { library.notify("La búsqueda por descripción está pendiente de conectar con el catálogo") }
+        else { scheduleDescription(text) }
     }
     private func scheduleSearch(_ text: String, debounce: Bool) {
         searchTask?.cancel()
         searchTask = Task {
             if debounce { try? await Task.sleep(for: .milliseconds(500)) }
             guard !Task.isCancelled else { return }
-            pending = true; didSearch = true; errorText = nil
+            pending = true; didSearch = true; errorText = nil; progressText = "Buscando…"
             do {
                 let found = try await library.catalog.search(text)
                 guard !Task.isCancelled else { return }
@@ -209,6 +210,33 @@ import UniformTypeIdentifiers
                 entries = []; errorText = error.localizedDescription
             }
             pending = false
+        }
+    }
+    private func scheduleDescription(_ text: String) {
+        let key = library.geminiKey()
+        guard !key.isEmpty else {
+            library.notify("Añade tu clave de Gemini en Ajustes")
+            return
+        }
+        searchTask?.cancel()
+        entries = []; extractedCount = nil; pastedUnresolved = []
+        searchTask = Task {
+            pending = true; didSearch = true; errorText = nil
+            do {
+                let result = try await GeminiSearch.search(
+                    description: text, key: key, catalog: library.catalog,
+                    selectedServices: library.selectedServices
+                ) { progressText = $0 }
+                guard !Task.isCancelled else { return }
+                entries = result.films
+                if !result.reply.isEmpty { library.notify(result.reply) }
+            } catch is CancellationError {
+                return
+            } catch {
+                guard !Task.isCancelled else { return }
+                entries = []; errorText = error.localizedDescription
+            }
+            pending = false; progressText = "Buscando…"
         }
     }
     private func loadPasted(_ list: [PastedTitle]) {
@@ -254,9 +282,9 @@ import UniformTypeIdentifiers
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
             CardPanel {
-                MediaKindSlider(selection: library.topKind) {
-                    library.setTop(kind: $0)
-                }
+                NativeSegmentedPicker(label: "Tipo", first: ("Películas", "movie"), second: ("Series", "show"),
+                                      selection: Binding(get: { library.topKind }, set: { library.setTop(kind: $0) }),
+                                      identifier: "media-kind-slider")
                 PlatformGrid(choices: Service.es, selection: chosen.id) { library.setTop(service: $0) }
             }
             if loading {
@@ -299,7 +327,8 @@ struct MyFilms: View {
         let results = watched ? library.watched : library.pending(filter)
         VStack(spacing: 9) {
             CardPanel {
-                GlassChoices(values: [("pending", "Pendientes", "hourglass"), ("watched", "Vistas", "checkmark.circle")], selection: section) { section = $0 }
+                NativeSegmentedPicker(label: "Estado", first: ("Pendientes", "pending"), second: ("Vistas", "watched"),
+                                      selection: $section, identifier: "list-section-slider")
                 if !watched && (!library.pending("all").isEmpty || !library.pending("lola").isEmpty) {
                     PlatformGrid(choices: [.init(id: "all", name: "Todas")] + Service.es
                                  + [.init(id: "none", name: "Ninguna"), .init(id: "lola", name: "Con Lola")], selection: filter) { filter = $0 }

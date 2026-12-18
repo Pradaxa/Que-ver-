@@ -4,11 +4,15 @@ final class QueVerTests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
     func testCarouselMovesAndOpensTheSelectedFilm() {
         let app = launch()
-        app.buttons["tab-top"].tap()
+        tab(app, "Top 10").tap()
         let title = app.staticTexts["current-film"]
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         XCTAssertEqual(title.label, "Órbita de papel")
-        XCTAssertLessThan(app.buttons["open-film"].frame.maxY, app.buttons["tab-top"].frame.minY)
+        XCTAssertTrue(app.tabBars.firstMatch.exists)
+        let card = app.descendants(matching: .any)["disc-summary"].firstMatch
+        XCTAssertTrue(card.exists)
+        let initialCard = card.frame
+        XCTAssertLessThan(app.buttons["open-film"].frame.maxY, tab(app, "Top 10").frame.minY)
         let platformNames = [("nfx", "Netflix"), ("mxx", "HBO Max"), ("dnp", "Disney+"), ("sst", "SkyShowtime"),
                              ("prv", "Prime Video"), ("mp9", "Movistar+"), ("fil", "Filmin")]
         for (id, name) in platformNames {
@@ -36,6 +40,10 @@ final class QueVerTests: XCTestCase {
         expectation(for: NSPredicate(format: "label != %@", "Órbita de papel"), evaluatedWith: title)
         waitForExpectations(timeout: 5)
         let selected = title.label
+        XCTAssertEqual(selected, "La última luz", "El gesto se detiene en la carátula contigua")
+        XCTAssertTrue(app.staticTexts["Sin suscripción ahora"].exists)
+        XCTAssertEqual(card.frame.height, initialCard.height, accuracy: 1)
+        XCTAssertEqual(card.frame.minY, initialCard.minY, accuracy: 1)
         snapshot(app, "03-Top10-after-swipe")
         app.buttons["open-film"].tap()
         XCTAssertTrue(app.navigationBars["Ficha"].waitForExistence(timeout: 5))
@@ -66,7 +74,7 @@ final class QueVerTests: XCTestCase {
     }
     func testMediaKindSliderAcceptsDragAndTapWithoutMovingCarousel() {
         let app = launch()
-        app.buttons["tab-top"].tap()
+        tab(app, "Top 10").tap()
         let films = app.buttons["Películas"]
         let series = app.buttons["Series"]
         let title = app.staticTexts["current-film"]
@@ -75,7 +83,7 @@ final class QueVerTests: XCTestCase {
         XCTAssertEqual(title.label, "Órbita de papel")
         let start = films.coordinate(withNormalizedOffset: CGVector(dx: 0.57, dy: 0.5))
         let end = series.coordinate(withNormalizedOffset: CGVector(dx: 0.52, dy: 0.5))
-        start.press(forDuration: 0.06, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.15)
+        start.press(forDuration: 0.12, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.16)
         expectation(for: NSPredicate(format: "label == %@", "El mapa del viento"), evaluatedWith: title)
         waitForExpectations(timeout: 5)
         snapshot(app, "18-Top10-series-deslizar")
@@ -146,7 +154,7 @@ final class QueVerTests: XCTestCase {
     }
     func testExpandedMovieShowsAllProvidersAndFullCredits() {
         let app = launch()
-        app.buttons["tab-top"].tap()
+        tab(app, "Top 10").tap()
         XCTAssertTrue(app.buttons["open-film"].waitForExistence(timeout: 5))
         app.buttons["open-film"].tap()
         XCTAssertTrue(app.navigationBars["Ficha"].waitForExistence(timeout: 5))
@@ -172,7 +180,7 @@ final class QueVerTests: XCTestCase {
     }
     func testExpandedSeriesFiltersOffersAndTargetsSeasonActions() {
         let app = launch()
-        app.buttons["tab-top"].tap()
+        tab(app, "Top 10").tap()
         app.buttons["Series"].tap()
         let title = app.staticTexts["current-film"]
         XCTAssertTrue(title.waitForExistence(timeout: 5))
@@ -219,14 +227,14 @@ final class QueVerTests: XCTestCase {
     }
     func testWatchedMonthsAndSettings() {
         let app = launch()
-        app.buttons["tab-lists"].tap()
+        tab(app, "Mi lista").tap()
         app.buttons["Vistas"].tap()
         let title = app.staticTexts["current-film"]
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         XCTAssertEqual(title.label, "Órbita de papel")
         XCTAssertTrue(app.descendants(matching: .any)["visible-months"].firstMatch.exists)
         snapshot(app, "06-Vistas")
-        app.buttons["tab-settings"].tap()
+        tab(app, "Ajustes").tap()
         XCTAssertTrue(app.buttons["Exportar"].exists)
         XCTAssertTrue(app.buttons["Importar"].exists)
         let theme = app.descendants(matching: .any)["theme-switch"].firstMatch
@@ -248,14 +256,52 @@ final class QueVerTests: XCTestCase {
         theme.tap()
         expectation(for: NSPredicate(format: "value == %@ OR value == %@", "Desactivado", "0"), evaluatedWith: theme)
         waitForExpectations(timeout: 5)
-        app.buttons["tab-top"].tap()
+        tab(app, "Top 10").tap()
         XCTAssertTrue(app.staticTexts["current-film"].waitForExistence(timeout: 5))
         snapshot(app, "17-Top10-logos-claro")
     }
+    func testListPickerDragsAndTaps() {
+        let app = launch()
+        tab(app, "Mi lista").tap()
+        let pending = app.buttons["Pendientes"]
+        let watched = app.buttons["Vistas"]
+        XCTAssertTrue(pending.waitForExistence(timeout: 5))
+        XCTAssertTrue(watched.exists)
+        XCTAssertTrue(pending.isSelected)
+        snapshot(app, "41-Mi-lista-pendientes")
+        let from = pending.coordinate(withNormalizedOffset: CGVector(dx: 0.56, dy: 0.5))
+        let to = watched.coordinate(withNormalizedOffset: CGVector(dx: 0.50, dy: 0.5))
+        from.press(forDuration: 0.12, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.16)
+        XCTAssertTrue(watched.isSelected)
+        XCTAssertTrue(app.descendants(matching: .any)["visible-months"].firstMatch.waitForExistence(timeout: 5))
+        snapshot(app, "42-Mi-lista-vistas")
+        pending.tap()
+        XCTAssertTrue(pending.isSelected)
+    }
+
+    func testGeminiKeyFieldShowsOnlyAMaskAfterSave() {
+        let app = launch()
+        tab(app, "Ajustes").tap()
+        let field = app.secureTextFields["gemini-key-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertEqual(field.placeholderValue, "Clave de Gemini")
+        field.tap()
+        // Demo library stores only a Boolean; this string cannot reach Keychain or a network.
+        field.typeText("demo-mask-only")
+        app.buttons["Guardar"].tap()
+        XCTAssertTrue(app.staticTexts["Clave de Gemini guardada en este iPhone."].waitForExistence(timeout: 5))
+        XCTAssertEqual(field.placeholderValue, "••••••••••••")
+        XCTAssertFalse(app.buttons["Guardar"].isEnabled)
+        snapshot(app, "43-Clave-guardada-enmascarada")
+        app.buttons["Quitar clave"].tap()
+        XCTAssertEqual(field.placeholderValue, "Clave de Gemini")
+        XCTAssertFalse(app.buttons["Quitar clave"].exists)
+    }
+
     func testRealCatalogTopShowsATitle() {
         let app = launch(useFixtures: false)
         XCTAssertFalse(app.staticTexts["Simulación"].exists)
-        app.buttons["tab-top"].tap()
+        tab(app, "Top 10").tap()
 
         let title = app.staticTexts["current-film"]
         XCTAssertTrue(title.waitForExistence(timeout: 25), "Top 10 no mostró un título real")
@@ -280,8 +326,7 @@ final class QueVerTests: XCTestCase {
     }
     private func returnToFirst(title: XCUIElement, from left: XCUICoordinate, to right: XCUICoordinate,
                                file: StaticString = #filePath, line: UInt = #line) {
-        // This native scroll has no one-item limit. Each reverse swipe must move
-        // toward the first title, but a single synthetic swipe need not get there.
+        // Every committed reverse swipe must move toward the first card.
         let order = ["Órbita de papel", "La última luz", "Círculo de arena", "La ruta del norte", "Una casa en la niebla"]
         for _ in 0..<order.count {
             let before = title.label
@@ -294,6 +339,9 @@ final class QueVerTests: XCTestCase {
             }
         }
         XCTAssertEqual(title.label, order[0], file: file, line: line)
+    }
+    private func tab(_ app: XCUIApplication, _ title: String) -> XCUIElement {
+        app.tabBars.buttons[title].firstMatch
     }
     private func launch(useFixtures: Bool = true, includePasteFixture: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()

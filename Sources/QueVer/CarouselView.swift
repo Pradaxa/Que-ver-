@@ -29,8 +29,19 @@ struct FilmCover: View {
     }
 }
 
-/// El desplazamiento, encaje y rebote son del ScrollView de iOS. Las caras son
-/// vistas decorativas SwiftUI: no se maneja ningún gesto a mano ni se usa WebKit.
+enum DiscDragPhysics {
+    // Larger travel makes a committed change take more finger movement. Ease away
+    // from each parked cover without interrupting the native ScrollView gesture.
+    static let slot: CGFloat = 124
+    static func visualPosition(_ raw: Double) -> Double {
+        let base = floor(raw)
+        let progress = raw - base
+        let eased = progress * progress * (3 - 2 * progress)
+        return base + 0.72 * eased + 0.28 * progress
+    }
+}
+
+/// Native ScrollView owns scrolling, snapping and bouncing; only the 3D projection is drawn here.
 struct DiscCarousel: View {
     @EnvironmentObject private var library: Library
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -41,7 +52,14 @@ struct DiscCarousel: View {
     let open: (Film) -> Void
     @State private var scrollID: String?
     @State private var presentation: Double = 0
-    private let slot: CGFloat = 84
+    @State private var lastSettledID: String?
+    @State private var hapticTick = 0
+    @ScaledMetric(relativeTo: .headline) private var titleBand: CGFloat = 43
+    @ScaledMetric(relativeTo: .caption) private var metaBand: CGFloat = 34
+    @ScaledMetric(relativeTo: .caption) private var providerBand: CGFloat = 30
+    @ScaledMetric(relativeTo: .caption) private var actionBand: CGFloat = 44
+    private let slot = DiscDragPhysics.slot
+    private var cardHeight: CGFloat { titleBand + metaBand + providerBand + actionBand + 35 }
     private var selected: Int { min(max(0, Int(presentation.rounded())), films.count - 1) }
     private var visible: Range<Int> {
         films.indices.dropFirst(max(0, selected - 4)).prefix(9)
@@ -57,17 +75,26 @@ struct DiscCarousel: View {
             GeometryReader { layout in
                 let h = layout.size.height
                 let width = layout.size.width
-                let captions: CGFloat = ranked ? 184 : 176
-                let seasonSpace: CGFloat = films.contains { !library.pendingSeasons($0).isEmpty } ? 20 : 0
-                let posterWidth = max(74, min(width * (ranked ? 0.56 : 0.53), 224, (h - captions - seasonSpace - (watched ? monthHeight + 7 : 0)) / 1.5))
-                let posterHeight = posterWidth * 1.5
-                VStack(spacing: 7) {
-                    if watched { months }
-                    coverTrack(width: width, height: posterHeight + 12, posterWidth: posterWidth)
-                        .frame(maxHeight: .infinity)
-                    synopsis(films[selected])
+                let monthsSpace = watched ? monthHeight + 7 : 0
+                let trackSpace = h - cardHeight - monthsSpace - 19
+                let posterWidth = max(68, min(width * (ranked ? 0.56 : 0.53), 224, trackSpace / 1.5))
+                if trackSpace < 102 {
+                    ScrollView { contents(width: width, posterWidth: posterWidth) }
+                        .scrollIndicators(.hidden)
+                } else {
+                    contents(width: width, posterWidth: posterWidth)
                 }
             }
+            .sensoryFeedback(.selection, trigger: hapticTick)
+        }
+    }
+
+    private func contents(width: CGFloat, posterWidth: CGFloat) -> some View {
+        VStack(spacing: 7) {
+            if watched { months }
+            coverTrack(width: width, height: posterWidth * 1.5 + 12, posterWidth: posterWidth)
+                .frame(maxHeight: .infinity)
+            synopsis(films[selected])
         }
     }
 
@@ -77,7 +104,7 @@ struct DiscCarousel: View {
                 ForEach(films) { film in
                     Button {
                         if films[selected].id == film.id { open(film) }
-                        else { withAnimation(reduceMotion ? nil : .smooth(duration: 0.32)) { scrollID = film.id } }
+                        else { withAnimation(reduceMotion ? nil : .smooth(duration: 0.49)) { scrollID = film.id } }
                     } label: {
                         Color.clear.frame(width: slot, height: height).contentShape(Rectangle())
                     }
@@ -90,7 +117,7 @@ struct DiscCarousel: View {
         }
         .scrollIndicators(.hidden)
         .contentMargins(.horizontal, max(0, (width - slot) / 2), for: .scrollContent)
-        .scrollTargetBehavior(.viewAligned(limitBehavior: .never, anchor: .center))
+        .scrollTargetBehavior(.viewAligned(limitBehavior: .alwaysByOne, anchor: .center))
         .scrollPosition(id: $scrollID, anchor: .center)
         .onScrollGeometryChange(for: Double.self) { geometry in
             Double((geometry.contentOffset.x + geometry.contentInsets.leading) / slot)
@@ -98,12 +125,22 @@ struct DiscCarousel: View {
             let visible = min(Double(films.count - 1) + 0.25, max(-0.25, value))
             presentation = visible
         }
+        .onScrollPhaseChange { _, phase, context in
+            guard phase == .idle, !films.isEmpty else { return }
+            let geometry = context.geometry
+            let position = (geometry.contentOffset.x + geometry.contentInsets.leading) / slot
+            let settled = min(max(0, Int(position.rounded())), films.count - 1)
+            let id = films[settled].id
+            if let lastSettledID, lastSettledID != id { hapticTick &+= 1 }
+            lastSettledID = id
+        }
         .frame(width: width, height: height)
         .overlay {
+            let visual = reduceMotion ? presentation : DiscDragPhysics.visualPosition(presentation)
             ZStack {
                 ForEach(Array(visible), id: \.self) { index in
                     let film = films[index]
-                    let gap = Double(index) - presentation
+                    let gap = Double(index) - visual
                     if abs(gap) < 3.15 {
                         rendered(film, width: posterWidth, gap: gap)
                             .zIndex(Double(index))
@@ -114,11 +151,13 @@ struct DiscCarousel: View {
             .allowsHitTesting(false).accessibilityHidden(true)
         }
         .accessibilityIdentifier("disc-carousel")
-        .onChange(of: films.map(\.id)) { previous, now in
+        .onChange(of: films.map(\.id), initial: true) { previous, now in
             let priorIndex = min(previous.count - 1, max(0, Int(presentation.rounded())))
             let active = previous.indices.contains(priorIndex) ? previous[priorIndex] : nil
             let retained = active.flatMap { now.firstIndex(of: $0) } ?? 0
-            scrollID = now.indices.contains(retained) ? now[retained] : nil
+            let id = now.indices.contains(retained) ? now[retained] : nil
+            scrollID = id
+            lastSettledID = id
             presentation = Double(retained)
         }
     }
@@ -155,38 +194,57 @@ struct DiscCarousel: View {
     }
 
     private func synopsis(_ film: Film) -> some View {
-        CardPanel(space: 5, verticalInset: ranked ? 16 : 12) {
-            HStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(alignment: .top, spacing: 6) {
                 if ranked { Text("#\(selected + 1)").font(.headline.weight(.heavy)).foregroundStyle(Color.gold) }
                 Text(film.title).font(.headline.weight(.bold)).lineLimit(2).accessibilityIdentifier("current-film")
                 if library.withLola(film) { Image(systemName: "heart.fill").foregroundStyle(.pink).accessibilityLabel("Con Lola") }
             }
-            Text(film.summary).font(.caption).foregroundStyle(Color.qvQuiet).lineLimit(2)
-            let seasons = library.pendingSeasons(film)
-            if !seasons.isEmpty {
-                let flags = library.lolaSeasons(film)
-                HStack(spacing: 7) {
-                    ForEach(seasons.prefix(8), id: \.self) { season in
-                        if flags.contains(season) {
-                            Label("T\(season)", systemImage: "heart.fill").foregroundStyle(.pink)
-                                .accessibilityLabel("Temporada \(season) con Lola")
-                        } else { Text("T\(season)").accessibilityLabel("Temporada \(season) pendiente") }
-                    }
-                }.font(.caption2.weight(.semibold))
-            }
+            .frame(height: titleBand, alignment: .topLeading)
+
+            let metadata = ([film.dateInfo] + Array((film.genres ?? []).prefix(3)))
+                .filter { !$0.isEmpty }.joined(separator: " · ")
+            Text(metadata).font(.caption).foregroundStyle(Color.qvQuiet).lineLimit(2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(height: metaBand, alignment: .topLeading)
+                .accessibilityHidden(metadata.isEmpty)
+
             SynopsisServices(offers: film.services)
-            HStack {
+                .frame(height: providerBand, alignment: .center)
+
+            HStack(spacing: 6) {
                 if let rating = film.imdb {
                     Text("IMDb").font(.caption2.weight(.heavy)).foregroundStyle(.black)
                         .padding(.horizontal, 4).padding(.vertical, 2).background(Color.badgeYellow, in: .rect(cornerRadius: 3))
                     Text(rating, format: .number.precision(.fractionLength(1))).font(.caption.weight(.bold))
                 }
-                Spacer(minLength: 6)
+                let seasons = library.pendingSeasons(film)
+                if !seasons.isEmpty {
+                    let flags = library.lolaSeasons(film)
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 6) {
+                            ForEach(seasons, id: \.self) { season in
+                                if flags.contains(season) {
+                                    Label("T\(season)", systemImage: "heart.fill").foregroundStyle(.pink)
+                                        .accessibilityLabel("Temporada \(season) con Lola")
+                                } else { Text("T\(season)").accessibilityLabel("Temporada \(season) pendiente") }
+                            }
+                        }.font(.caption2.weight(.semibold)).fixedSize(horizontal: true, vertical: false)
+                    }.scrollIndicators(.hidden)
+                } else { Spacer(minLength: 4) }
                 Button { open(film) } label: {
-                    Label("Abrir ficha", systemImage: "arrow.down").font(.caption.weight(.bold)).frame(minHeight: 44)
-                }.buttonStyle(.glass).tint(Color.gold).foregroundStyle(Color.controlInk(scheme, selected: false)).accessibilityIdentifier("open-film")
-            }
+                    Label("Abrir ficha", systemImage: "arrow.down").font(.caption.weight(.bold))
+                        .lineLimit(1).minimumScaleFactor(0.8).frame(minHeight: 44)
+                }.buttonStyle(.glass).tint(Color.gold).foregroundStyle(Color.controlInk(scheme, selected: false))
+                    .layoutPriority(1).accessibilityIdentifier("open-film")
+            }.frame(height: max(44, actionBand))
         }
+        .padding(.horizontal, 12).padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(height: cardHeight, alignment: .topLeading)
+        .modifier(CardSurface())
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("disc-summary")
         .overlay {
             RoundedRectangle(cornerRadius: 18)
                 .strokeBorder(

@@ -210,7 +210,10 @@ struct DemoCatalog: FilmCatalog {
     }
     var selectedServices: Set<String> { Set(preferences.platforms ?? Service.es.map(\.id)) }
     var file: URL { URL.documentsDirectory.appending(path: "que-ver-listas.json") }
-    var hasGeminiKey: Bool { (try? SavedKey.get())?.isEmpty == false }
+    @Published private var hasFixtureGeminiKey = false
+    var hasGeminiKey: Bool { isDemo ? hasFixtureGeminiKey : SavedKey.isStored }
+    /// Solo para llamar a Gemini; nunca se muestra. En demo no hay clave real.
+    func geminiKey() -> String { isDemo ? "" : ((try? SavedKey.get()) ?? "") }
 
     init(useSimulatorFixture: Bool = ProcessInfo.processInfo.environment["QUEVER_TEST_FIXTURE"] == "1") {
         #if targetEnvironment(simulator)
@@ -308,7 +311,10 @@ struct DemoCatalog: FilmCatalog {
         if let theme = backup.data.theme, theme == "dark" || theme == "light" { self.theme = theme }
     }
     func saveGeminiKey(_ value: String) throws {
-        try SavedKey.set(value.trimmingCharacters(in: .whitespacesAndNewlines)); objectWillChange.send()
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        if isDemo { hasFixtureGeminiKey = !trimmed.isEmpty; return }
+        try SavedKey.set(trimmed)
+        objectWillChange.send()
     }
     private func dataForDisk(_ backup: CopyEnvelope) throws -> Data { try JSONEncoder().encode(backup) }
     private func persist() {
@@ -322,6 +328,12 @@ private enum SavedKey {
     private static let lookup: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
                                                 kSecAttrService as String: "com.pradaxa.quever",
                                                 kSecAttrAccount as String: "gemini"]
+    static var isStored: Bool {
+        var query = lookup
+        query[kSecMatchLimit as String] = kSecMatchLimitOne
+        // Existence check only: never request the secret to render the masked field.
+        return SecItemCopyMatching(query as CFDictionary, nil) == errSecSuccess
+    }
     static func get() throws -> String {
         var query = lookup
         query[kSecReturnData as String] = true
