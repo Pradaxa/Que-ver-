@@ -204,10 +204,11 @@ private struct PlatformMarkImage: View {
     let id: String
     let width: CGFloat
     let height: CGFloat
+    var inset: CGFloat = 3
     var body: some View {
         // Keep the brand colors and the padding/background of the supplied artwork.
         Image(uiImage: artwork).renderingMode(.original).resizable().scaledToFit()
-            .padding(.horizontal, 3).padding(.vertical, 2)
+            .padding(.horizontal, inset).padding(.vertical, min(2, inset))
             .frame(width: width, height: height)
             .background(PlatformMark.plate(for: id), in: .rect(cornerRadius: 4))
             .accessibilityHidden(true)
@@ -222,15 +223,15 @@ private struct PlatformChoice: View {
     let choose: () -> Void
     private var chipMarkWidth: CGFloat {
         switch platform.id {
-        case "nfx": 17
-        case "sst", "mxx": 21
-        default: 24
+        case "nfx": 13
+        case "sst", "prv": 18
+        default: 16
         }
     }
     var body: some View {
         Button(action: choose) {
             HStack(spacing: 3) {
-                PlatformMarkImage(artwork: artwork, id: platform.id, width: chipMarkWidth, height: 18)
+                PlatformMarkImage(artwork: artwork, id: platform.id, width: chipMarkWidth, height: 14, inset: 1.5)
                 Text(platform.name).font(.caption2.weight(selected ? .bold : .semibold))
                     .lineLimit(2).minimumScaleFactor(0.82)
                     .multilineTextAlignment(.leading).layoutPriority(1)
