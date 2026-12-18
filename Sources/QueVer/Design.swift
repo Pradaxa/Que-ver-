@@ -220,14 +220,22 @@ private struct PlatformChoice: View {
     let selected: Bool
     let artwork: UIImage
     let choose: () -> Void
+    private var chipMarkWidth: CGFloat {
+        switch platform.id {
+        case "nfx": 17
+        case "sst", "mxx": 21
+        default: 24
+        }
+    }
     var body: some View {
         Button(action: choose) {
-            VStack(spacing: 2) {
-                PlatformMarkImage(artwork: artwork, id: platform.id, width: PlatformMark.summaryWidth(for: platform.id), height: 19)
+            HStack(spacing: 3) {
+                PlatformMarkImage(artwork: artwork, id: platform.id, width: chipMarkWidth, height: 18)
                 Text(platform.name).font(.caption2.weight(selected ? .bold : .semibold))
-                    .lineLimit(1).minimumScaleFactor(0.75)
+                    .lineLimit(2).minimumScaleFactor(0.82)
+                    .multilineTextAlignment(.leading).layoutPriority(1)
             }
-            .padding(.horizontal, 4).padding(.vertical, 3)
+            .padding(.horizontal, 3).padding(.vertical, 3)
             .frame(maxWidth: .infinity, minHeight: 44)
             .foregroundStyle(Color.controlInk(scheme, selected: selected))
             .contentShape(Capsule())
