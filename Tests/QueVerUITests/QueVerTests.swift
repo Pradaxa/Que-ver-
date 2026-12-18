@@ -43,9 +43,7 @@ final class QueVerTests: XCTestCase {
         snapshot(app, "04-Ficha")
         app.navigationBars["Ficha"].buttons.firstMatch.tap()
         XCTAssertTrue(title.waitForExistence(timeout: 5))
-        left.press(forDuration: 0.08, thenDragTo: right, withVelocity: .slow, thenHoldForDuration: 0.16)
-        expectation(for: NSPredicate(format: "label == %@", "Órbita de papel"), evaluatedWith: title)
-        waitForExpectations(timeout: 5)
+        returnToFirst(title: title, from: left, to: right)
         snapshot(app, "10-Top10-swipe-back")
 
         // Hold each partial drag long enough to capture the actual live projection
@@ -58,17 +56,12 @@ final class QueVerTests: XCTestCase {
         if title.label == "Órbita de papel" {
             right.press(forDuration: 0.08, thenDragTo: left, withVelocity: .slow, thenHoldForDuration: 0.16)
         }
-        expectation(for: NSPredicate(format: "label == %@", "La última luz"), evaluatedWith: title)
-        waitForExpectations(timeout: 5)
+        XCTAssertNotEqual(title.label, "Órbita de papel", "A gesture toward later titles should leave the first title")
         snapshot(app, "11-Forward-hold-settled")
         XCTContext.runActivity(named: "Midpoint video: returning") { _ in
             left.press(forDuration: 0.14, thenDragTo: halfRight, withVelocity: .slow, thenHoldForDuration: 2.6)
         }
-        if title.label != "Órbita de papel" {
-            left.press(forDuration: 0.08, thenDragTo: right, withVelocity: .slow, thenHoldForDuration: 0.16)
-        }
-        expectation(for: NSPredicate(format: "label == %@", "Órbita de papel"), evaluatedWith: title)
-        waitForExpectations(timeout: 5)
+        returnToFirst(title: title, from: left, to: right)
         snapshot(app, "12-Reverse-hold-settled")
     }
     func testMediaKindSliderAcceptsDragAndTapWithoutMovingCarousel() {
@@ -93,7 +86,7 @@ final class QueVerTests: XCTestCase {
         let right = carousel.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.55))
         let left = carousel.coordinate(withNormalizedOffset: CGVector(dx: 0.32, dy: 0.55))
         right.press(forDuration: 0.08, thenDragTo: left, withVelocity: .slow, thenHoldForDuration: 0.16)
-        expectation(for: NSPredicate(format: "label == %@", "La última luz"), evaluatedWith: title)
+        expectation(for: NSPredicate(format: "label != %@", "Órbita de papel"), evaluatedWith: title)
         waitForExpectations(timeout: 5)
         XCTAssertTrue(films.isSelected)
         XCTAssertFalse(series.isSelected)
@@ -265,6 +258,23 @@ final class QueVerTests: XCTestCase {
         app.buttons["tab-top"].tap()
         XCTAssertTrue(app.staticTexts["Catálogo en directo no conectado"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Órbita de papel"].exists)
+    }
+    private func returnToFirst(title: XCUIElement, from left: XCUICoordinate, to right: XCUICoordinate,
+                               file: StaticString = #filePath, line: UInt = #line) {
+        // This native scroll has no one-item limit. Each reverse swipe must move
+        // toward the first title, but a single synthetic swipe need not get there.
+        let order = ["Órbita de papel", "La última luz", "Círculo de arena", "La ruta del norte", "Una casa en la niebla"]
+        for _ in 0..<order.count {
+            let before = title.label
+            if before == order[0] { return }
+            left.press(forDuration: 0.08, thenDragTo: right, withVelocity: .slow, thenHoldForDuration: 0.16)
+            let after = title.label
+            guard let start = order.firstIndex(of: before), let end = order.firstIndex(of: after), end < start else {
+                XCTFail("Reverse swipe did not move toward the first title: \(before) → \(after)", file: file, line: line)
+                return
+            }
+        }
+        XCTAssertEqual(title.label, order[0], file: file, line: line)
     }
     private func launch(useFixtures: Bool = true, includePasteFixture: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
