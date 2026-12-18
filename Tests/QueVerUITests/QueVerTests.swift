@@ -9,6 +9,14 @@ final class QueVerTests: XCTestCase {
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         XCTAssertEqual(title.label, "Órbita de papel")
         XCTAssertLessThan(app.buttons["open-film"].frame.maxY, app.buttons["tab-top"].frame.minY)
+        let platformNames = ["Netflix", "HBO Max", "Disney+", "SkyShowtime", "Prime Video", "Movistar+", "Filmin"]
+        for name in platformNames { XCTAssertTrue(app.buttons[name].exists, name) }
+        let all = app.descendants(matching: .any)
+        for id in ["nfx", "mxx", "dnp", "sst", "prv", "mp9", "fil"] {
+            let mark = all["platform-summary-\(id)"].firstMatch
+            XCTAssertTrue(mark.exists, id)
+            XCTAssertLessThan(mark.frame.maxX, app.frame.maxX, id)
+        }
         snapshot(app, "02-Top10-initial")
         let carousel = app.descendants(matching: .any)["disc-carousel"].firstMatch
         XCTAssertTrue(carousel.exists)
@@ -124,6 +132,9 @@ final class QueVerTests: XCTestCase {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { appearanceSettled.fulfill() }
         wait(for: [appearanceSettled], timeout: 2)
         snapshot(app, "08-Ajustes-claro")
+        app.buttons["tab-top"].tap()
+        XCTAssertTrue(app.staticTexts["current-film"].waitForExistence(timeout: 5))
+        snapshot(app, "17-Top10-logos-claro")
     }
     func testDevicePathNeverShowsSyntheticTitles() {
         let app = launch(useFixtures: false)

@@ -52,6 +52,14 @@ final class BackupTests: XCTestCase {
         XCTAssertEqual(result.map(\.name), ["Órbita de papel", "El mapa del viento", "La última luz"])
         XCTAssertEqual(result.compactMap(\.year), [2025, 2024, 2023])
     }
+    func testPlatformMarksMapOnlyKnownServiceIDs() {
+        XCTAssertEqual(Service.es.compactMap { PlatformMark.assetName(for: $0.id) }.count, 7)
+        XCTAssertEqual(PlatformMark.assetName(for: "nfa"), "PlatformMark-nfx")
+        XCTAssertEqual(PlatformMark.assetName(for: "fip"), "PlatformMark-fil")
+        for id in ["all", "none", "lola", "unknown-package"] {
+            XCTAssertNil(PlatformMark.assetName(for: id))
+        }
+    }
     func testPasteRecognizesYearsInTablesAndDetectsOverflow() {
         let table = """
         | Puesto | Título | Año |

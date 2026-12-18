@@ -174,7 +174,7 @@ struct DiscCarousel: View {
                     }
                 }.font(.caption2.weight(.semibold))
             }
-            CompactServices(offers: film.services)
+            SynopsisServices(offers: film.services)
             HStack {
                 if let rating = film.imdb {
                     Text("IMDb").font(.caption2.weight(.heavy)).foregroundStyle(.black)
@@ -187,6 +187,18 @@ struct DiscCarousel: View {
                 }.buttonStyle(.glass).tint(Color.gold).foregroundStyle(Color.controlInk(scheme, selected: false)).accessibilityIdentifier("open-film")
             }
         }
-        .overlay(alignment: .top) { Capsule().fill(Color.gold).frame(height: 1.5).padding(.horizontal, 12).allowsHitTesting(false) }
+        .overlay {
+            RoundedRectangle(cornerRadius: 18)
+                .strokeBorder(
+                    LinearGradient(stops: [
+                        .init(color: .gold.opacity(0.92), location: 0),
+                        .init(color: .gold.opacity(0.56), location: 0.10),
+                        .init(color: .gold.opacity(0.18), location: 0.22),
+                        .init(color: .gold.opacity(0), location: 0.40)
+                    ], startPoint: .top, endPoint: .bottom),
+                    lineWidth: 1.5
+                )
+                .allowsHitTesting(false)
+        }
     }
 }

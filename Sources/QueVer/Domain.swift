@@ -154,7 +154,7 @@ struct DemoCatalog: FilmCatalog {
     static let films: [Film] = [
         Film(id: "mock-orbita", title: "Órbita de papel", type: "movie", year: 2025, genres: ["Aventura"], director: ["Dirección ficticia"],
              actors: ["Reparto ficticio"], synopsis: "Una estación imaginaria recibe un mensaje que nunca debió llegar. Ficha de prueba.", imdb: 7.8,
-             plats: [.init(id: "nfx", name: "Netflix")]),
+             plats: Service.es.map { Offer(id: $0.id, name: $0.name) }),
         Film(id: "mock-mapa", title: "El mapa del viento", type: "show", year: 2024, genres: ["Misterio"], imdb: 8.1,
              seasonsList: [.init(num: 1, plats: []), .init(num: 2, plats: [.init(id: "prv", name: "Prime Video")])], seasonCount: 2),
         Film(id: "mock-luz", title: "La última luz", type: "movie", year: 2023, genres: ["Drama"], imdb: 7.2),

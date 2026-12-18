@@ -100,6 +100,84 @@ struct GlassChoices<T: Equatable>: View {
     }
 }
 
+enum PlatformMark {
+    static func assetName(for id: String) -> String? {
+        switch id {
+        case "nfx", "nfa": "PlatformMark-nfx"
+        case "mxx": "PlatformMark-mxx"
+        case "dnp": "PlatformMark-dnp"
+        case "sst": "PlatformMark-sst"
+        case "prv": "PlatformMark-prv"
+        case "mp9": "PlatformMark-mp9"
+        case "fil", "fip": "PlatformMark-fil"
+        default: nil
+        }
+    }
+
+    static func summaryWidth(for id: String) -> CGFloat {
+        switch id {
+        case "sst": 57
+        case "prv": 48
+        case "dnp", "fil", "fip": 39
+        case "mxx", "mp9": 31
+        default: 23
+        }
+    }
+
+    static func plate(for id: String) -> Color {
+        switch id {
+        case "nfx", "prv": Color(red: 0.03, green: 0.04, blue: 0.05)
+        case "fil", "fip": .clear
+        default: Color(red: 0.97, green: 0.98, blue: 0.99)
+        }
+    }
+
+    static func image(for id: String) -> UIImage? {
+        guard let asset = assetName(for: id) else { return nil }
+        return UIImage(named: asset)
+    }
+}
+
+private struct PlatformMarkImage: View {
+    let artwork: UIImage
+    let id: String
+    let width: CGFloat
+    let height: CGFloat
+    var body: some View {
+        // Keep the brand colors and the padding/background of the supplied artwork.
+        Image(uiImage: artwork).renderingMode(.original).resizable().scaledToFit()
+            .padding(.horizontal, 3).padding(.vertical, 2)
+            .frame(width: width, height: height)
+            .background(PlatformMark.plate(for: id), in: .rect(cornerRadius: 4))
+            .accessibilityHidden(true)
+    }
+}
+
+private struct PlatformChoice: View {
+    @Environment(\.colorScheme) private var scheme
+    let platform: Service
+    let selected: Bool
+    let artwork: UIImage
+    let choose: () -> Void
+    var body: some View {
+        Button(action: choose) {
+            VStack(spacing: 2) {
+                PlatformMarkImage(artwork: artwork, id: platform.id, width: PlatformMark.summaryWidth(for: platform.id), height: 19)
+                Text(platform.name).font(.caption2.weight(selected ? .bold : .semibold))
+                    .lineLimit(1).minimumScaleFactor(0.75)
+            }
+            .padding(.horizontal, 4).padding(.vertical, 3)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .foregroundStyle(Color.controlInk(scheme, selected: selected))
+            .contentShape(Capsule())
+            .glassEffect(.regular.tint(Color.glassTint(scheme, selected: selected)).interactive(), in: .capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(platform.name)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
 struct PlatformGrid: View {
     let choices: [Service]
     let selection: String
@@ -108,7 +186,11 @@ struct PlatformGrid: View {
         GlassEffectContainer(spacing: 5) {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 4), spacing: 5) {
                 ForEach(choices) { p in
-                    Option(name: p.name, isOn: selection == p.id, compact: true) { choose(p.id) }
+                    if let artwork = PlatformMark.image(for: p.id) {
+                        PlatformChoice(platform: p, selected: selection == p.id, artwork: artwork) { choose(p.id) }
+                    } else {
+                        Option(name: p.name, isOn: selection == p.id, compact: true) { choose(p.id) }
+                    }
                 }
             }
         }
@@ -166,6 +248,37 @@ struct CompactServices: View {
                             .padding(.horizontal, 7).padding(.vertical, 4)
                             .background(.white.opacity(0.09), in: .capsule)
                     }
+                }
+            }
+        }
+    }
+}
+
+struct SynopsisServices: View {
+    let offers: [Offer]
+    var body: some View {
+        if offers.isEmpty {
+            Text("Sin suscripción ahora").font(.caption).foregroundStyle(Color.qvQuiet)
+        } else {
+            ViewThatFits(in: .horizontal) {
+                row.fixedSize(horizontal: true, vertical: false)
+                ScrollView(.horizontal) { row }.scrollIndicators(.hidden)
+            }
+        }
+    }
+    private var row: some View {
+        HStack(spacing: 7) {
+            ForEach(offers) { offer in
+                if let artwork = PlatformMark.image(for: offer.id) {
+                    ZStack {
+                        PlatformMarkImage(artwork: artwork, id: offer.id, width: PlatformMark.summaryWidth(for: offer.id), height: 23)
+                    }.accessibilityElement(children: .ignore).accessibilityLabel(offer.name)
+                        .accessibilityIdentifier("platform-summary-\(offer.id)")
+                } else {
+                    Text(offer.name).font(.caption2.weight(.semibold)).foregroundStyle(Color.qvText)
+                        .lineLimit(1).padding(.horizontal, 7)
+                        .frame(height: 23)
+                        .background(Color.qvInset, in: .capsule)
                 }
             }
         }
