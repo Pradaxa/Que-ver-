@@ -7,8 +7,8 @@ marcas pertenecen a sus titulares; su presencia aquí no concede derechos de
 marca sobre ellas ni las incluye en una licencia del código.
 
 Procedencia: iconos de las apps en la App Store de España (arte oficial de
-cada ficha, vía iTunes Search API), cargados desde el CDN de la App Store;
-si no cargan, se usa la marca local anterior como respaldo.
+cada ficha, vía iTunes Search API), incrustados a 96×96 en `PlatformIcons.swift`
+para salir al instante y sin red.
 
 | Recurso | App |
 | --- | --- |

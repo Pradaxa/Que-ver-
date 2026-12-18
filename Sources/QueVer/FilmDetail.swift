@@ -197,7 +197,7 @@ private struct DetailProvider: View {
     let offer: Offer
     var body: some View {
         HStack(spacing: 5) {
-            if PlatformMark.iconURL(for: offer.id) != nil {
+            if PlatformMark.hasIcon(for: offer.id) {
 PlatformMarkImage(id: offer.id, side: 22)
             }
             Text(offer.name).font(.caption.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
