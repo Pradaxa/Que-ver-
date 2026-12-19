@@ -322,16 +322,21 @@ struct MyFilms: View {
     let open: (Film) -> Void
     @State private var section = "pending"
     @State private var filter = "all"
+    @State private var kind = "all"
     var body: some View {
         let watched = section == "watched"
-        let results = watched ? library.watched : library.pending(filter)
+        let base = watched ? library.watched : library.pending(filter)
+        let results = kind == "all" ? base : base.filter { $0.filmKind == kind }
         VStack(spacing: 9) {
             CardPanel {
                 NativeSegmentedPicker(label: "Estado", first: ("Pendientes", "pending"), second: ("Vistas", "watched"),
                                       selection: $section, identifier: "list-section-slider")
+                Picker("Tipo", selection: $kind) {
+                    Text("Todos").tag("all"); Text("Series").tag("show"); Text("Películas").tag("movie")
+                }.pickerStyle(.segmented).frame(minHeight: 44).accessibilityIdentifier("list-kind-slider")
                 if !watched && (!library.pending("all").isEmpty || !library.pending("lola").isEmpty) {
                     PlatformGrid(choices: [.init(id: "all", name: "Todas")] + Service.es
-                                 + [.init(id: "none", name: "Ninguna"), .init(id: "lola", name: "Con Lola")], selection: filter) { filter = $0 }
+                                 + [.init(id: "none", name: "Ninguna"), .init(id: "lola", name: "Con Lola")], selection: filter, columns: 5) { filter = $0 }
                 }
             }
             if results.isEmpty {
@@ -339,7 +344,7 @@ struct MyFilms: View {
                         message: watched ? "Cuando marques algo como visto aparecerá aquí, ordenado por meses." : "Marca algo como pendiente en su ficha o cambia el filtro.")
                 Spacer(minLength: 0)
             } else {
-                DiscCarousel(films: results, watched: watched, open: open).id(section)
+                DiscCarousel(films: results, watched: watched, open: open).id("\(section)-\(kind)-\(filter)")
             }
         }
     }

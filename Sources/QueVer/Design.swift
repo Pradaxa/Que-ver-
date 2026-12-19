@@ -167,11 +167,12 @@ private struct PlatformChoice: View {
     @Environment(\.colorScheme) private var scheme
     let platform: Service
     let selected: Bool
+    var compact = false
     let choose: () -> Void
     var body: some View {
         Button(action: choose) {
             HStack(spacing: 3) {
-                PlatformMarkImage(id: platform.id, side: 24)
+                PlatformMarkImage(id: platform.id, side: compact ? 18 : 24)
                 Text(platform.name).font(.caption2.weight(selected ? .bold : .semibold))
                     .lineLimit(2).minimumScaleFactor(0.82)
                     .multilineTextAlignment(.leading).layoutPriority(1)
@@ -191,13 +192,14 @@ private struct PlatformChoice: View {
 struct PlatformGrid: View {
     let choices: [Service]
     let selection: String
+    var columns = 4
     let choose: (String) -> Void
     var body: some View {
         GlassEffectContainer(spacing: 5) {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 4), spacing: 5) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: columns), spacing: 5) {
                 ForEach(choices) { p in
                     if PlatformMark.hasIcon(for: p.id) {
-                        PlatformChoice(platform: p, selected: selection == p.id) { choose(p.id) }
+                        PlatformChoice(platform: p, selected: selection == p.id, compact: columns >= 5) { choose(p.id) }
                             .accessibilityIdentifier("platform-option-\(p.id)")
                     } else {
                         Option(name: p.name, isOn: selection == p.id, compact: true) { choose(p.id) }

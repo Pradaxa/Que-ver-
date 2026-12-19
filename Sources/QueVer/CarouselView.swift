@@ -60,7 +60,7 @@ struct DiscCarousel: View {
     @ScaledMetric(relativeTo: .caption) private var providerBand: CGFloat = 30
     @ScaledMetric(relativeTo: .caption) private var actionBand: CGFloat = 44
     private let slot = DiscDragPhysics.slot
-    private var cardHeight: CGFloat { titleBand + metaBand + providerBand + actionBand + 35 }
+    private var cardHeight: CGFloat { titleBand + 18 + metaBand + providerBand + actionBand + 35 }
     private var selected: Int { min(max(0, Int(presentation.rounded())), films.count - 1) }
     private var visible: Range<Int> {
         films.indices.dropFirst(max(0, selected - 4)).prefix(9)
@@ -203,6 +203,8 @@ struct DiscCarousel: View {
                 if library.withLola(film) { Image(systemName: "heart.fill").foregroundStyle(.pink).accessibilityLabel("Con Lola") }
             }
             .frame(height: titleBand, alignment: .topLeading)
+            Text(film.isSeries ? "Serie" : "Película").font(.caption.weight(.semibold)).foregroundStyle(Color.gold)
+                .frame(height: 18, alignment: .topLeading).accessibilityIdentifier("film-kind")
 
             let metadata = ([film.dateInfo] + Array((film.genres ?? []).prefix(3)))
                 .filter { !$0.isEmpty }.joined(separator: " · ")
