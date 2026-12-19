@@ -203,12 +203,9 @@ struct DiscCarousel: View {
                 if library.withLola(film) { Image(systemName: "heart.fill").foregroundStyle(.pink).accessibilityLabel("Con Lola") }
             }
             .frame(height: titleBand, alignment: .topLeading)
-            Text(film.isSeries ? "Serie" : "Película").font(.caption.weight(.semibold)).foregroundStyle(Color.gold)
-                .frame(height: 18, alignment: .topLeading).accessibilityIdentifier("film-kind")
-
             let metadata = ([film.dateInfo] + Array((film.genres ?? []).prefix(3)))
                 .filter { !$0.isEmpty }.joined(separator: " · ")
-            Text(metadata).font(.caption).foregroundStyle(Color.qvQuiet).lineLimit(2)
+            Text(film.summaryAttributed(metadata: metadata)).font(.caption).lineLimit(2)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .frame(height: metaBand, alignment: .topLeading)
                 .accessibilityHidden(metadata.isEmpty)

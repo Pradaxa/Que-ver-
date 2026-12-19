@@ -66,8 +66,7 @@ struct FilmDetail: View {
             .clipShape(.rect(cornerRadius: 8)).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 7) {
                 Text(film.title).font(.title2.weight(.bold)).accessibilityAddTraits(.isHeader)
-                Text(film.isSeries ? "Serie" : "Película").font(.subheadline.weight(.semibold)).foregroundStyle(Color.gold).accessibilityIdentifier("detail-kind")
-                Text(film.detailMetadata).font(.subheadline).foregroundStyle(Color.qvQuiet)
+                Text(film.detailMetadataAttributed).font(.subheadline)
                     .accessibilityIdentifier("detail-metadata")
                 HStack(spacing: 6) {
                     Text("IMDb").font(.caption.weight(.heavy)).foregroundStyle(.black)

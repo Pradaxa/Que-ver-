@@ -172,10 +172,12 @@ private struct PlatformChoice: View {
     var body: some View {
         Button(action: choose) {
             HStack(spacing: 3) {
-                PlatformMarkImage(id: platform.id, side: compact ? 18 : 24)
-                Text(platform.name).font(.caption2.weight(selected ? .bold : .semibold))
-                    .lineLimit(2).minimumScaleFactor(0.82)
-                    .multilineTextAlignment(.leading).layoutPriority(1)
+                PlatformMarkImage(id: platform.id, side: compact ? 38 : 24)
+                if !compact {
+                    Text(platform.name).font(.caption2.weight(selected ? .bold : .semibold))
+                        .lineLimit(2).minimumScaleFactor(0.82)
+                        .multilineTextAlignment(.leading).layoutPriority(1)
+                }
             }
             .padding(.horizontal, 3).padding(.vertical, 3)
             .frame(maxWidth: .infinity, minHeight: 44)

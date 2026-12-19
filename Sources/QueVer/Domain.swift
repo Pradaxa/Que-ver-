@@ -83,9 +83,29 @@ struct Film: Codable, Identifiable, Hashable {
         return year.map(String.init) ?? ""
     }
     var summary: String { ([dateInfo] + (genres ?? [])).filter { !$0.isEmpty }.joined(separator: " · ") }
+    var kindName: String { isSeries ? "Serie" : "Película" }
     var detailMetadata: String {
-        ([dateInfo, isSeries ? "Serie" : "Película"] + Array((genres ?? []).prefix(3)))
+        ([kindName, dateInfo] + Array((genres ?? []).prefix(3)))
             .filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+    var detailMetadataAttributed: AttributedString {
+        var kind = AttributedString(kindName)
+        kind.foregroundColor = Color.gold
+        kind.font = .subheadline.weight(.semibold)
+        let rest = ([dateInfo] + Array((genres ?? []).prefix(3))).filter { !$0.isEmpty }.joined(separator: " · ")
+        var tail = AttributedString(rest.isEmpty ? "" : " · \(rest)")
+        tail.foregroundColor = Color.qvQuiet
+        tail.font = .subheadline
+        return kind + tail
+    }
+    func summaryAttributed(metadata: String) -> AttributedString {
+        var kind = AttributedString(kindName)
+        kind.foregroundColor = Color.gold
+        kind.font = .caption.weight(.semibold)
+        var tail = AttributedString(metadata.isEmpty ? "" : " · \(metadata)")
+        tail.foregroundColor = Color.qvQuiet
+        tail.font = .caption
+        return kind + tail
     }
     var detailSeasonNumbers: [Int] {
         guard isSeries else { return [] }
